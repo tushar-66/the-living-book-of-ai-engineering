@@ -30,22 +30,31 @@ export function VectorLab() {
 export function CoverArt() {
   const [moving, setMoving] = useState(false);
   const reduced = useReducedMotion();
-  const points = [[74,169],[74,227],[74,285],[204,134],[204,198],[204,262],[204,326],[342,169],[342,227],[342,285],[465,227]];
-  const edges = points.slice(0,3).flatMap((_, a) => [3,4,5,6].map(b => [a,b]))
-    .concat([3,4,5,6].flatMap(a => [7,8,9].map(b => [a,b])), [[7,10],[8,10],[9,10]]);
+  const layers = [0, 1, 2, 3];
+  const cell = (column: number, row: number) => ({
+    x: 128 + column * 21 - row * 21,
+    y: 45 + column * 9 + row * 9,
+  });
   return <figure className="cover-art">
-    <figcaption><span>FIG. 01</span><span>THE SHAPE OF A NETWORK</span></figcaption>
-    <svg className={moving && !reduced ? 'moving' : ''} viewBox="0 65 540 310" role="img" aria-label="Engraving of a layered neural network">
-      <defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#c69d68" strokeOpacity=".18"/></pattern><radialGradient id="glow"><stop stopColor="#f4ca91" stopOpacity=".26"/><stop offset="1" stopColor="#f4ca91" stopOpacity="0"/></radialGradient></defs>
-      <rect x="20" y="85" width="500" height="275" fill="url(#grid)"/>
-      <ellipse cx="265" cy="224" rx="220" ry="126" fill="url(#glow)"/>
-      {[76,105,132].map(r => <circle key={r} cx="263" cy="225" r={r} fill="none" stroke="#c69d68" strokeOpacity=".29" strokeDasharray="2 5"/>)}
-      {edges.map(([a,b], index) => <path key={index} d={`M${points[a].join(',')}L${points[b].join(',')}`} fill="none" stroke="#e4bd86" strokeOpacity={index % 4 === 0 ? '.83' : '.34'} className={index % 4 === 0 ? 'signal' : undefined}/>)}
-      {points.map(([x,y], index) => <g key={index}><circle cx={x} cy={y} r={14} fill="#302522" stroke="#c69d68"/><circle cx={x} cy={y} r={4} fill="#f2ce9a"/></g>)}
-      {[[74,'INPUT'],[204,'HIDDEN'],[342,'HIDDEN'],[465,'OUTPUT']].map(([x,label]) => <text key={x} x={x} y="354" textAnchor="middle" fill="#d4a978" fontSize="10" letterSpacing="2">{label}</text>)}
-      <path d="M268 93v27m-14-13h28M420 122v19m-9-10h18M122 312v20m-10-10h20" stroke="#e9bd85" opacity=".75"/>
+    <figcaption><span>FIG. 01</span><span>LAYER ACTIVATIONS</span></figcaption>
+    <svg className={moving && !reduced ? 'moving' : ''} viewBox="0 0 430 270" role="img" aria-label="Illustrative activation grids stacked across four network layers">
+      <defs>
+        <pattern id="scope-grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#6ba7bf" opacity=".4"/></pattern>
+        <linearGradient id="plane-fill" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stopColor="#103b50"/><stop offset="1" stopColor="#19234c"/></linearGradient>
+      </defs>
+      <rect width="430" height="270" fill="url(#scope-grid)"/>
+      {layers.map(layer => <g key={layer} transform={`translate(${layer*32} ${(3-layer)*35})`}>
+        <path d="M128 39l108 46-108 46L20 85Z" fill="url(#plane-fill)" stroke="#69cbdc" strokeWidth="1.2"/>
+        {Array.from({length:25},(_,i)=>{
+          const {x,y}=cell(i%5,Math.floor(i/5));
+          const intensity=((i*7+layer*11)%19)/19;
+          return <path key={i} d={`M${x} ${y}l18 7.7-18 7.7-18-7.7Z`} fill={layer%2?'#a995ff':'#4ce7e0'} opacity={.13+intensity*.7}/>;
+        })}
+        <path className="signal" d={`M236 85h${48-layer*8}l12 -12h22`} fill="none" stroke="#86dce8"/>
+        <text x={322-layer*8} y="76" fill="#c3dfed" fontFamily="monospace" fontSize="10">L{layer+1}</text>
+      </g>)}
     </svg>
-    <button className="art-control" aria-label={moving ? 'Pause cover illustration' : 'Play cover illustration'} onClick={() => setMoving(!moving)}>{moving ? <Pause size={14}/> : <Play size={14}/>} {moving ? 'Pause plate' : 'Animate plate'}</button>
+    <button className="art-control" aria-label={moving ? 'Pause cover illustration' : 'Play cover illustration'} onClick={() => setMoving(!moving)}>{moving ? <Pause size={14}/> : <Play size={14}/>} {moving ? 'Pause signal' : 'Trace signal'}</button>
   </figure>;
 }
 

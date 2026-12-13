@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type SetStateAction } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, Cpu, Bookmark, Check, Menu, Moon, Sun, X } from 'lucide-react';
 import { chapterNumber, chapters, type ChapterId } from './catalog';
 import { CoverArt } from './Diagrams';
 import 'katex/dist/katex.min.css';
@@ -68,7 +68,7 @@ function App() {
     <a className="skip" href="#book-main" onClick={event => { event.preventDefault(); main.current?.focus(); }}>Skip to main content</a>
     <header className="topbar">
       <button className="icon mobile-menu" aria-label={menu ? 'Close chapter navigation' : 'Open chapter navigation'} aria-expanded={menu} aria-controls="contents-sidebar" onClick={() => setMenu(!menu)}>{menu ? <X size={20}/> : <Menu size={20}/>}</button>
-      <a className="brand" href="#home"><span><BookOpen size={19}/></span><b>The Living Book</b></a>
+      <a className="brand" href="#home"><span><Cpu size={19}/></span><b>The Living Book</b></a>
       <div className="top-links">
         <a href="#contents" className="desktop-link">Contents</a>
         <a href="#bookmarks" className="icon" aria-label="Bookmarks" title="Bookmarks"><Bookmark size={18}/></a>
@@ -107,7 +107,7 @@ function App() {
         </section> : <>
           <section className="hero">
             <div className="hero-copy">
-              <p className="eyebrow"><span className="ornament">✦</span> AN INTERACTIVE TECHNICAL TEXTBOOK</p>
+              <p className="eyebrow"><span className="ornament" aria-hidden="true">⌁</span> AN INTERACTIVE TECHNICAL TEXTBOOK</p>
               <h1>The Living Book <em>of AI Engineering</em></h1>
               <p className="dek">Start with how machines learn. Work up to language models, semantic search, and a documentation assistant you can build and test.</p>
               <div className="hero-actions"><a className="button" href={`#${resume?.id ?? chapters[0].id}`}>{resume ? 'Continue reading' : 'Start reading'} <ArrowRight size={17}/></a>{resume && resume.id !== chapters[0].id && <a className="text-link" href={`#${chapters[0].id}`}>Start at chapter 1</a>}<a className="text-link" href="#contents">Explore chapters <ArrowDown size={15}/></a></div>
