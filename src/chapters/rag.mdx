@@ -1,8 +1,12 @@
+import { Evidence } from '../Practice'
+
 import { Animation } from '../Animations'
 
 ## From similar passages to an answer
 
 [Vector search](#vector-search) returns ranked evidence. Retrieval-augmented generation adds a second job: turn that evidence into a response. For “How long do I have to request a refund?”, one passage might state the deadline and another might describe exceptions. Include enough evidence to answer the actual question. If none supports an answer, ask for clarification or decline.
+
+<Evidence />
 
 ## Supply evidence at answer time
 
@@ -44,3 +48,9 @@ The correct evidence arrives in the prompt but the answer cites the wrong paragr
 
 [Retrieval-Augmented Generation paper](https://arxiv.org/abs/2005.11401)
 
+
+## Diagnose a confident answer with a weak citation
+
+Imagine the assistant answers “30 days” for a sale item and cites the standard return policy. Read that sentence against the source. The number appears in the passage, but the passage describes a different class of purchase. Matching a number or attaching a real source ID does not establish support for the full claim.
+
+Replay the evidence packet with one slot and then two. If the sale policy appears in the retrieved candidates but disappears at the smaller budget, investigate context assembly. If the passage never reaches the candidate set, investigate indexing, chunk boundaries, or retrieval. If the correct passage reaches the generator and the answer still uses the general rule, save the case for generation and citation evaluation.

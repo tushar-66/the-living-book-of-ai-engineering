@@ -1,9 +1,13 @@
+import { Mask } from '../Practice'
+
 import { AttentionLab } from '../Diagrams'
 import { Animation } from '../Animations'
 
 ## What goes into a transformer block?
 
 [Token lookup](#tokenizers) gives one vector per sequence position. A transformer block updates all position vectors. Its attention operation mixes information across positions, and its feed-forward operation transforms the features of each position individually. The block preserves the feature width so it can pass the sequence to the next block.
+
+<Mask />
 
 ## Why attention exists
 
@@ -49,3 +53,9 @@ Why subtract the largest allowed logit before exponentiating?
 
 [Attention Is All You Need](https://arxiv.org/abs/1706.03762)
 
+
+## Follow a position through the rest of the block
+
+After the weighted value sum, each head has contributed a vector at the selected position. The output projection mixes the heads. A residual connection adds the result to the position’s incoming representation, and a feed-forward network transforms that position’s features. Repeat at every position, then pass the updated sequence to the next layer. Normalization helps keep the computations well behaved; its exact placement depends on the architecture.
+
+Try tracing the second token twice in the microscope. First identify which inputs it can use. Then ask which of their values actually changes its output. A large attention weight on a zero value contributes zero to the sum. This is one reason an attention heatmap alone cannot fully explain a model’s prediction.

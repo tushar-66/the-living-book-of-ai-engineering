@@ -1,3 +1,5 @@
+import { Bench } from '../Practice'
+
 ## Build the first complete version
 
 Create a documentation assistant for a tiny help center. By the end, you should be able to explain how a question is scored, where an answer came from, and when the system should decline. Start with three known passages and a simple lexical baseline. This gives you an end-to-end result before you add an embedding model or a text generator.
@@ -48,9 +50,17 @@ assert answer("What is today's weather?") is None
 
 Try “How can I regain access to my account?” The lexical model may have no overlap with the password passage and may decline. Then try “Where can I download invoices for my refund?” It may score the wrong intent because more words overlap. Add the first to a paraphrase set and the second to an ambiguity set. Decide whether to retrieve better candidates, ask the user to clarify, or do both.
 
+<Bench />
+
 ## Check your understanding
 
 Your new model produces smoother prose, but its sources support fewer claims. What would count as improvement?
 
 <details><summary>Show solution</summary>Require a gain on the target failure, such as paraphrase recall, while preserving citation support and useful abstention on held-out cases. Fluency alone is insufficient.</details>
 
+
+## Complete the project on fresh questions
+
+Save two original questions before making further changes. Write down the expected passage or the reason the assistant should decline. Run the baseline, make one change, and run exactly the same questions again. Keep a short record of the query, retrieved passage ID, answer, and observed failure.
+
+A convincing demonstration includes a successful answer, an appropriate refusal when evidence is absent, and an explanation of one remaining weakness. For example, an alias can fix “regain access” while leaving “locked out” unresolved. This gives you a concrete reason to investigate semantic retrieval and a test for whether it helped.

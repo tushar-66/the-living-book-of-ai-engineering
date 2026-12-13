@@ -1,8 +1,12 @@
+import { SearchBudget } from '../Practice'
+
 import { Animation } from '../Animations'
 
 ## Build a search index in two phases
 
 At ingestion, split long documents into passages with stable IDs. Compute a [retrieval embedding](#embeddings) per passage and store its text, vector, and metadata. At query time, encode the question with the same compatible encoder, apply any access or category filters, and rank eligible items using the model’s metric. A vector database manages the index and associated updates, metadata, and queries.
+
+<SearchBudget />
 
 ## Retrieval is a ranking problem
 

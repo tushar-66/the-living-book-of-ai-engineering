@@ -1,8 +1,12 @@
+import { Quant } from '../Practice'
+
 import { Animation } from '../Animations'
 
 ## Start with a memory budget
 
 [Inference](#inference) separates model weights from context-dependent cache and runtime buffers. Quantizing weights reduces the bytes used to store their values. Quantizing cache entries is a separate choice. Measure peak memory, model quality, and latency for the workload you intend to run.
+
+<Quant />
 
 ## Store weights with fewer bits
 

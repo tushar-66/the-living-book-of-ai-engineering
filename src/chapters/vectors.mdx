@@ -1,8 +1,12 @@
+import { Grid } from '../Practice'
+
 ## Give data a shape
 
 A **scalar** holds one number. A **vector** is an ordered list of numbers. A **matrix** is a rectangular grid of numbers. In code, a **tensor** is a multidimensional array. Its shape records the lengths of its axes. Batch, token position, and feature are three axes a language model commonly uses.
 
 Represent a ticket with two features, whether it contains “refund” and whether it contains “password.” The ticket “I forgot my password” becomes $x=(0,1)$. Feature ordering matters. Every ticket uses the same order. These are hand-designed features. [Retrieval embeddings](#embeddings) will replace them with features learned from data.
+
+<Grid />
 
 ## Compute a score with a dot product
 

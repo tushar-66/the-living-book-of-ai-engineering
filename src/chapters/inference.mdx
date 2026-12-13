@@ -1,3 +1,5 @@
+import { Cache } from '../Practice'
+
 import { Animation } from '../Animations'
 
 ## Follow a request through a model
@@ -7,6 +9,8 @@ import { Animation } from '../Animations'
 A **KV cache** keeps key and value tensors so the model can reuse them as it generates additional tokens. New queries still attend to earlier permitted positions. The cache avoids recomputing their projections. Model weights, the KV cache, and runtime buffers all contribute to memory use.
 
 <Animation topic="local" />
+
+<Cache />
 
 ## Reason about memory and latency
 

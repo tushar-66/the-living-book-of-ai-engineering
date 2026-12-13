@@ -1,8 +1,12 @@
+import { Train } from '../Practice'
+
 ## From a predictor to a trainable network
 
 A neuron computes a weighted sum plus a bias. It may pass that value through an **activation function**, such as ReLU, which returns $\max(0,z)$. Without nonlinear activations, stacking affine layers collapses to another affine transformation. Nonlinear layers let a network represent relationships that a single linear score cannot express.
 
 For example, suppose two signals can each make a ticket urgent, but receiving both together indicates a duplicate update and cancels urgency. A single straight line cannot separate the two urgent corners of this four-point pattern from the other two. Two hidden ReLU units can compute $\max(0,x_1-x_2)$ and $\max(0,x_2-x_1)$, and their sum is one exactly when the two binary signals differ.
+
+<Train />
 
 ## Follow one update by hand
 

@@ -68,7 +68,7 @@ test('cosine updates with angle and stays fixed under positive scaling', async (
   await page.goto('/course/#cosine');
   const result = page.locator('output');
   await expect(result).toContainText('0.707');
-  await page.getByRole('slider', { name: /Length/ }).press('End');
+  await page.locator('.lab-fields').getByRole('slider', { name: /Length/ }).press('End');
   await expect(result).toContainText('0.707');
   await expect(result).toContainText('2.121');
   await page.getByRole('slider', { name: /Angle/ }).press('End');
@@ -141,4 +141,32 @@ test('tutorial starts with foundations, links prerequisites, and preserves cours
   await page.goto('/course/#local');
   await page.getByRole('button', { name: 'Mark as read' }).click();
   await expect(page.getByRole('progressbar')).toHaveAttribute('value', '0');
+});
+
+test('each chapter opens a working subject-specific experiment', async ({ page }) => {
+  const cases = [
+    ['ai','Verified lookup','Correct.'],
+    ['learning','Always predict billing','Memorize IDs'],
+    ['tools','input','Denied'],
+    ['evaluation','Retrieval','Correct.'],
+    ['capstone','Resolve access paraphrase','2/3 checks pass'],
+    ['language-models','Choose most likely','the'],
+  ];
+  for (const [id,action,result] of cases) {
+    await page.goto('/course/#'+id);
+    const lab = page.locator('.practice');
+    if (action === 'input') await lab.getByRole('textbox').fill('b');
+    else await lab.getByRole('button',{name:action}).click();
+    await expect(lab).toContainText(result);
+  }
+  for (const id of ['vectors','networks','tokenizers','transformers','inference','embeddings','cosine','vector-search','rag','quantization','lora','local']) {
+    await page.goto('/course/#'+id);
+    const lab = page.locator('.practice');
+    await expect(lab).toBeVisible();
+    const before = await lab.innerText();
+    if (id === 'tokenizers') await lab.getByRole('textbox').fill('AI');
+    else if (id === 'embeddings') await lab.getByRole('button',{name:'Account issue'}).click();
+    else await lab.getByRole('slider').first().press('End');
+    await expect.poll(()=>lab.innerText()).not.toEqual(before);
+  }
 });

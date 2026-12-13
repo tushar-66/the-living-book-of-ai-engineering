@@ -1,8 +1,12 @@
+import { Tokens } from '../Practice'
+
 import { Animation } from '../Animations'
 
 ## Why text needs a numerical interface
 
 A model receives arrays of numbers. [Vectors and matrices](#vectors) showed how to build those arrays by hand. For natural language, we need a consistent way to split text and a learnable way to represent each piece. That gives us two operations: tokenize text into IDs, then gather an embedding vector for each ID.
+
+<Tokens />
 
 ## From text to table lookup
 

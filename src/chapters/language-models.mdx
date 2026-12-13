@@ -1,3 +1,5 @@
+import { Sample } from '../Practice'
+
 ## Make a prediction at every position
 
 A causal language model assigns probabilities to possible next tokens. In training, a token sequence can provide a target at each position by shifting it one place. Given “the password expired,” the target after “the” is “password.” After “the password,” it is “expired.” The targets can be scored in parallel during training because [causal attention](#transformers) prevents the model from reading future tokens at each position.
@@ -10,6 +12,8 @@ L=-\log p_{\mathrm{target}}
 $$
 
 If the correct token receives probability $0.75$, its loss is about $0.288$. At probability $0.25$, the loss rises to about $1.386$. This training objective makes continuation plausible. A plausible continuation can still be false, so later chapters add sources and evaluation.
+
+<Sample />
 
 ## Decode one token, then repeat
 
