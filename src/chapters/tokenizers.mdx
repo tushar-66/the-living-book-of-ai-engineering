@@ -1,0 +1,36 @@
+import { Animation } from '../Animations'
+
+## Why text needs a numerical interface
+
+A model receives arrays of numbers. [Vectors and matrices](#vectors) showed how to build those arrays by hand. For natural language, we need a consistent way to split text and a learnable way to represent each piece. That gives us two operations: tokenize text into IDs, then gather an embedding vector for each ID.
+
+## From text to table lookup
+
+A tokenizer converts text into a sequence of model-specific integer IDs. A subword vocabulary balances two costs: frequent strings can be encoded compactly, while rarer strings can still be composed from smaller pieces. Byte-level schemes can fall back to byte representations. Tokenizer families differ in normalization, whitespace handling, segmentation and special tokens. Prompt formatting can also add special tokens around message roles.
+
+<Animation topic="tokenizers" />
+
+Given IDs $[i_1,\ldots,i_T]$, a lookup selects $T$ rows of $E\in\mathbb{R}^{V\times d}$. Stacked rows form $X\in\mathbb{R}^{T\times d}$. Equivalently, a one-hot row $e_i^\top$ selects a row via $e_i^\top E$, but real implementations gather rows directly.
+
+## Practical code
+
+```python
+vocabulary = {"AI": 0, " engineering": 1}
+table = [(0.2, -0.1, 0.7), (0.8, 0.3, -0.4)]
+pieces = ["AI", " engineering"]  # Illustrative pre-tokenized input
+ids = [vocabulary[piece] for piece in pieces]
+embedded = [table[token_id] for token_id in ids]
+assert ids == [0, 1]
+assert embedded[1] == (0.8, 0.3, -0.4)
+```
+
+Both occurrences of an ID initially select identical rows. Position information and attention allow later hidden states to differ. Some architectures tie the input embedding weights to the output projection, while others use a separate matrix. Use the tokenizer shipped for the checkpoint when measuring token budgets.
+
+When the same token appears twice, the lookup selects the same row both times. [A transformer](#transformers) then changes each position’s representation based on surrounding tokens and position information. Later, [retrieval embeddings](#embeddings) will represent whole passages so they can be searched.
+
+## Exercise
+
+For a batch of 4 token sequences padded to length 128 and an embedding width of 768, what shape does the lookup produce?
+
+<details><summary>Show solution</summary>The result has shape 4 × 128 × 768. A separate mask specifies which padded positions are usable.</details>
+

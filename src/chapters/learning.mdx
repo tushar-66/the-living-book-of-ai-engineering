@@ -1,0 +1,45 @@
+## Learn a rule from examples
+
+A **model** maps an input to an output. Its **parameters** are values that training can change. In a ticket classifier, parameters can determine how strongly particular words influence a queue. A **loss** assigns a cost to a prediction. The training algorithm searches for parameters that reduce that cost on examples.
+
+In **supervised learning**, examples have targets. Classification predicts categories, such as billing or technical support. Regression predicts numbers, such as the expected time until a ticket is resolved. **Unsupervised learning** finds structure in examples without supplied target labels, for instance grouping related tickets. **Self-supervised learning** derives targets from the data itself, such as a text prefix and the token that follows it. In **reinforcement learning**, an agent learns a policy from rewards received through interaction. These setups differ by where the learning signal comes from.
+
+## Split data before tuning
+
+Use the **training set** to fit parameters, the **validation set** to select settings, and the **test set** to estimate performance after those choices are made. Prevent leakage. If tickets from one conversation appear in both sets, the measured result may reward memorizing the conversation. When predicting future tickets, a chronological split often matches use better than a random one.
+
+**Overfitting** happens when a model adapts to patterns specific to its training data. Compare performance across splits. A low training error paired with much higher validation error is a signal to investigate. Check data shifts and leakage as well as model complexity.
+
+## Fit a tiny classifier
+
+The classifier below memorizes the most frequent label for each observed feature value. It falls back to the global majority for unseen feature values.
+
+```python
+from collections import Counter, defaultdict
+
+train = [(True, "billing"), (False, "tech"), (True, "billing")]
+test = [(True, "billing"), (False, "tech"), (False, "billing")]
+
+by_feature = defaultdict(Counter)
+for has_refund, label in train:
+    by_feature[has_refund][label] += 1
+default = Counter(label for _, label in train).most_common(1)[0][0]
+
+def predict(feature):
+    counts = by_feature.get(feature)
+    return counts.most_common(1)[0][0] if counts else default
+
+mistakes = sum(predict(feature) != label for feature, label in test)
+assert mistakes == 1
+```
+
+The mistake is informative. The feature is absent in a real billing ticket, so the model has insufficient evidence. [Neural networks and training](#networks) replaces this fixed table with trainable weights and a loss.
+
+## Check your understanding
+
+You try ten settings, always choosing the one that scores highest on the test set. What role has that set played?
+
+<details><summary>Show solution</summary>It has become a validation set because it guided the model choice. Reserve a new untouched test set for a final estimate.</details>
+
+[Machine Learning Crash Course](https://developers.google.com/machine-learning/crash-course)
+

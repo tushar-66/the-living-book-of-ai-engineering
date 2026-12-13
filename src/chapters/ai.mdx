@@ -1,0 +1,32 @@
+## Start with a task
+
+Suppose you run a help center. Every incoming question needs a useful next step. A password reset can follow a decision tree. A question about refunds may need a classifier that recognizes many ways of asking the same thing. A question about an unfamiliar policy may need a system that finds relevant passages, then explains them in ordinary language.
+
+**Artificial intelligence** is a broad term for building systems that perform tasks such as reasoning, perception, prediction, or acting toward a goal. **Machine learning** is one way to build those systems: a model learns patterns from examples or experience. **Deep learning** uses multi-layer neural networks. **Generative AI** produces outputs such as text, code, images, or audio. An application can combine a learned model with search, software rules, and human review.
+
+## Find the input, the output, and the cost of mistakes
+
+Define each problem in terms of inputs and outputs. For ticket routing, the input is text and the output is a queue label. For an answering assistant, the output includes an answer and supporting evidence. A classifier's confidence is a number produced by its scoring method. It does not by itself establish that a decision is correct.
+
+A **baseline** gives you a reference point. If eight of ten tickets go to billing, always predicting billing yields $8/10=80\%$ accuracy and still misses all technical tickets. Which errors matter depends on who uses the system and what happens when it fails.
+
+## Build the simplest baseline
+
+```python
+from collections import Counter
+
+historical = ["billing", "tech", "billing", "billing"]
+baseline = Counter(historical).most_common(1)[0][0]
+held_out = ["billing", "billing", "tech", "billing"]
+correct = sum(baseline == actual for actual in held_out)
+assert correct / len(held_out) == 0.75
+```
+
+The code estimates the majority class from historical data and measures performance on a separate set. A useful next step is to detect technical tickets using their wording. [Vectors and matrices](#vectors) introduces a representation for that wording, and [How machines learn](#learning) shows how examples can shape the decision.
+
+## Check your understanding
+
+Should a help-center assistant estimate a refund deadline from writing style, or look it up by order date and policy version?
+
+<details><summary>Show solution</summary>Use the order date and authoritative policy. A model might recognize that the user is asking about a deadline, while a lookup and deterministic calculation supply the date.</details>
+

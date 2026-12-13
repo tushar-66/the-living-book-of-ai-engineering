@@ -1,0 +1,37 @@
+## Lab goal
+
+Measure the two phases from [Inference, context & caching](#inference). Use an installed model and the same prompt across runs so you can see what changes when context length or model configuration changes. You can complete the main tutorial without installing a model.
+
+Choose any available Ollama model and edit the model tag in the example. Record the tag, machine and RAM, context setting, and whether the model was already loaded.
+
+## Worked throughput example
+
+Throughput is $N/(t_{\mathrm{ns}}/10^9)$. For 60 generated tokens in 3 billion nanoseconds, the decode throughput is 20 tokens/s. That is an illustration; measure prompt and decode times separately using the API response.
+
+## Practical code
+
+```python
+import json
+from urllib.request import Request, urlopen
+
+payload = {"model": "qwen3:8b", "prompt": "Explain cosine similarity in two sentences.",
+           "stream": False, "options": {"num_ctx": 4096, "num_predict": 128}}
+request = Request("http://localhost:11434/api/generate",
+                  data=json.dumps(payload).encode(),
+                  headers={"Content-Type": "application/json"})
+with urlopen(request, timeout=120) as response:
+    result = json.load(response)
+for prefix in ("prompt_eval", "eval"):
+    count, ns = result.get(prefix + "_count", 0), result.get(prefix + "_duration", 0)
+    if ns:
+        print(prefix, round(count * 1e9 / ns, 2), "tokens/s")
+print(result["response"])
+```
+
+Run this with Ollama running and the exact model installed. Repeat each measurement several times and record a median. Record the model tag, prompts, context length, output cap, and whether the run was warm. Different tokenizers and thinking modes can make token counts and output behavior differ from model to model.
+
+## Exercise
+
+Repeat with a longer prompt and the same output cap. Compare prompt processing time and decode rate separately, then note whether generated text length changed.
+
+[Ollama Generate API](https://docs.ollama.com/api/generate)

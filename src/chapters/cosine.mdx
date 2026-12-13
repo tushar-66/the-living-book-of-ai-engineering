@@ -1,0 +1,50 @@
+import { VectorLab } from '../Diagrams'
+import { Animation } from '../Animations'
+
+## Compare directions
+
+[Embedding models](#embeddings) produce the vectors. Similarity is the rule we choose to compare them. Use the metric recommended for the encoder and test it against representative examples.
+
+A dot product grows when vectors point in a similar direction and when either vector grows in length. Cosine similarity divides out both lengths. For nonzero real vectors the resulting score ranges from $-1$ to $1$. A cosine score measures alignment in a specific embedding space. Its interpretation depends on that model and dataset.
+
+$$
+\cos\theta = \frac{a^\top b}{\lVert a\rVert_2\lVert b\rVert_2},
+\qquad \lVert a\rVert_2=\sqrt{\sum_i a_i^2}
+$$
+
+<VectorLab />
+
+## Worked example
+
+For $a=(3,4)$ and $b=(4,3)$, both norms are $5$, and $a^\top b=24$, giving $0.96$. Doubling $b$ doubles the dot product to $48$ and preserves cosine at $0.96$. After L2 normalization, $\lVert\hat a-\hat b\rVert_2^2=2-2\cos\theta$. Maximizing cosine, maximizing normalized dot product, and minimizing Euclidean distance on unit vectors therefore give the same order.
+
+<Animation topic="normalize" />
+
+## Practical code
+
+```python
+from math import dist, hypot, isclose
+
+def unit(vector):
+    norm = hypot(*vector)
+    if norm == 0:
+        raise ValueError("Cosine is undefined for a zero vector")
+    return tuple(value / norm for value in vector)
+
+def cosine(a, b):
+    return sum(x * y for x, y in zip(unit(a), unit(b), strict=True))
+
+assert isclose(cosine((3, 4), (4, 3)), 0.96)
+assert isclose(dist(unit((3, 4)), unit((4, 3))) ** 2, 0.08)
+```
+
+Use a validation set to select thresholds. Check whether your database reports distance or similarity, because that changes the sort direction and threshold meaning.
+
+Use [vector search](#vector-search) to apply the metric to many candidates. Query-only normalization does not remove differences in document magnitude. For cosine-equivalent dot products, normalize both sides.
+
+## Exercise
+
+With query $(1,0)$, which ranks higher under dot product and under cosine: $(2,0)$ or $(3,4)$?
+
+<details><summary>Show solution</summary>Dot product ranks (3,4) higher with score 3 versus 2. Cosine ranks (2,0) higher with score 1 versus 0.6.</details>
+

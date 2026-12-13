@@ -1,0 +1,35 @@
+## Choose measurements that match the task
+
+A good evaluation starts with representative cases and explicit expectations. For a documentation assistant, include common questions, paraphrases, requests that need several passages, and questions the corpus cannot answer. Keep a held-out set for comparing versions, and use a separate development set for tuning.
+
+At each stage ask a distinct question. **Retrieval recall@k** measures whether the expected evidence appears among the first $k$ results. **Answer correctness** checks whether the response addresses the question accurately. **Citation support** checks whether the cited passage supports the claim. **Abstention accuracy** checks whether the system appropriately answers or declines. Also track latency and cost per request. A fast system that returns unsupported dates fails the task.
+
+## Read the failure before changing the model
+
+Suppose the assistant gives the wrong reset deadline. The retriever may have missed the right document. The prompt may have dropped it to fit the context window. The generator may have ignored it. These failures suggest different changes. Log document IDs, prompt versions, and stage timings along with the evaluation outcome. Use synthetic or appropriately redacted fixtures for shared test logs.
+
+### Score evidence and abstention separately
+
+```python
+examples = [
+    {"expected": {"reset"}, "retrieved": ["reset", "billing"], "answer": "Use reset."},
+    {"expected": {"refund"}, "retrieved": ["billing"], "answer": "Try billing."},
+    {"expected": set(), "retrieved": ["reset"], "answer": None},
+]
+
+answerable = [row for row in examples if row["expected"]]
+recalls = [len(row["expected"] & set(row["retrieved"][:2])) / len(row["expected"])
+           for row in answerable]
+assert sum(recalls) / len(recalls) == 0.5
+unanswerable = [row for row in examples if not row["expected"]]
+assert all(row["answer"] is None for row in unanswerable)
+```
+
+Do not use citation presence as a proxy for correctness. For important cases, have a human check each claim against the source, then compare automated judging against those judgments. Evaluate resource changes, such as [quantization](#quantization), on the same cases and compare both quality and performance.
+
+## Check your understanding
+
+Your answer score drops, but retrieval recall stays the same. Which two intermediate outputs could explain the change?
+
+<details><summary>Show solution</summary>Inspect the evidence actually included in the prompt and the generated answer. Retrieval can succeed while context assembly removes the source or the generator misuses it.</details>
+

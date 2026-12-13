@@ -1,0 +1,46 @@
+import { Animation } from '../Animations'
+
+## From similar passages to an answer
+
+[Vector search](#vector-search) returns ranked evidence. Retrieval-augmented generation adds a second job: turn that evidence into a response. For “How long do I have to request a refund?”, one passage might state the deadline and another might describe exceptions. Include enough evidence to answer the actual question. If none supports an answer, ask for clarification or decline.
+
+## Supply evidence at answer time
+
+A retrieval-augmented system embeds or otherwise searches a question against indexed documents. It supplies selected evidence to a generator, which answers using that context. Document ingestion determines what can be retrieved, while prompt assembly determines which parts fit in context. A citation should trace back to a source location that actually supports the claim.
+
+<Animation topic="rag" />
+
+## Worked evaluation example
+
+If an annotated question has four relevant chunks and the top three include two of them, precision@3 is $2/3$ and recall@3 is $2/4$. For applications where any one supporting chunk suffices, also measure whether the result set contains at least one needed chunk. Evaluate answer correctness and citation support separately from retrieval.
+
+## Practical code
+
+This builds a context block from already ranked chunks. The character limit is a toy budget. An actual model prompt must account for the tokenizer, formatting overhead and reserved output tokens.
+
+```python
+def build_context(chunks, budget):
+    selected = []
+    for key, text in chunks:
+        block = f"[{key}] {text}"
+        cost = len(block) + bool(selected)
+        if cost <= budget:
+            selected.append(block)
+            budget -= cost
+    return "\n".join(selected)
+
+assert build_context([("A", "Embedding table"), ("B", "Cosine")], 11) == "[B] Cosine"
+```
+
+Start with labeled questions, including unanswerable ones. Inspect chunk boundaries when evidence is fragmented. Track retrieval misses, evidence that was retrieved but dropped from the prompt, and answers unsupported by supplied documents as distinct failure modes.
+
+Try an evidence-first prompt with instructions to cite passage IDs and say when the answer is absent. Reserve room for the response and validate citations in the application. A prompt can guide generation, while [evaluation](#evaluation) measures how often it succeeds.
+
+## Exercise
+
+The correct evidence arrives in the prompt but the answer cites the wrong paragraph. Which component would you investigate first?
+
+<details><summary>Show solution</summary>Investigate evidence formatting, citation instructions and generation. Retrieval already found the required material on this example.</details>
+
+[Retrieval-Augmented Generation paper](https://arxiv.org/abs/2005.11401)
+

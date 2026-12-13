@@ -1,0 +1,42 @@
+import { Animation } from '../Animations'
+
+## Search for meaning across different wording
+
+Think back to the help center. The question “How do I regain access?” may be answered by a passage titled “Reset your password,” even though their important words differ. Keyword search provides a useful baseline. A retrieval encoder can map both phrases to vectors and make semantic comparisons possible.
+
+## Why represent language as vectors?
+
+Text is discrete. The token IDs 101 and 102 are bookkeeping keys, so subtracting them tells you nothing about meaning. A learned embedding maps an item to coordinates whose geometry can reflect patterns from training. The training objective determines which patterns matter. A model trained to match questions to passages can group passages that mean similar things even when they use different words.
+
+For an input token, an embedding table $E\in\mathbb{R}^{V\times d}$ has a row per vocabulary item and $d$ features per row. A **token embedding** is that initial row. A **contextual hidden state** is the result of processing a token with permitted context. A **retrieval embedding** is usually a fixed-size vector for a whole input, obtained using the embedding model's prescribed pooling and normalization. These vectors serve different purposes.
+
+<Animation topic="embeddings" />
+
+## Worked example
+
+Suppose two short passages in a toy corpus map to $(0.8,0.6)$ and $(0,1)$. The first can still be near a query at $(1,0)$ even if the query shares no exact words with it. Their cosine scores are $0.8$ and $0$, respectively. Real coordinates are learned and typically have no simple feature names.
+
+## Practical code
+
+This toy mean pooling example shows how a mask prevents padding from shifting a sentence vector. Use your actual model's documented pooling rule in a real index.
+
+```python
+def mean_pool(rows, mask):
+    active = [row for row, keep in zip(rows, mask, strict=True) if keep]
+    if not active:
+        raise ValueError("Input has no valid tokens")
+    return [sum(column) / len(active) for column in zip(*active, strict=True)]
+
+assert mean_pool([(2, 0), (0, 2), (0, 0)], [1, 1, 0]) == [1, 1]
+```
+
+Track the model, version, dimensions, normalization and preprocessing used to build an index. Replacing an encoder generally requires re-embedding the corpus, even if the dimensions match.
+
+Many retrieval models learn from positive query–passage pairs and deliberately chosen negatives. An objective can reward higher scores for positives and lower scores for competing passages. The resulting geometry reflects those examples and can fail on data unlike them. Verify retrieval empirically for your corpus. The next chapter derives [cosine similarity](#cosine), one commonly used scoring rule.
+
+## Exercise
+
+What happens if you average all three rows, including padding?
+
+<details><summary>Show solution</summary>The result becomes (2/3, 2/3). Direction survives for this particular zero padding example, but length changes. Nonzero padding could change both.</details>
+

@@ -1,0 +1,62 @@
+import { Animation } from '../Animations'
+
+## Choose what you want to change
+
+A [prompt](#language-models) supplies instructions for one request. [Retrieval](#rag) supplies evidence that can change whenever the corpus changes. Fine-tuning changes parameterized behavior and can help when you have representative examples of a response pattern the base model consistently misses. Start by describing the failure and defining a held-out evaluation for it.
+
+## Learn a smaller update
+
+Fine-tuning a dense projection $W$ directly requires gradients and optimizer state for that whole projection. LoRA freezes $W$ and learns a product of two smaller matrices. With column vectors, $A\in\mathbb{R}^{r\times d_{\mathrm{in}}}$ first maps the input into $r$ dimensions, and $B\in\mathbb{R}^{d_{\mathrm{out}}\times r}$ maps it back into output space. The scaled update adds to the base output.
+
+$$
+y = Wx + \frac{\alpha}{r}BAx,\qquad \Delta W = \frac{\alpha}{r}BA
+$$
+
+<Animation topic="lora" />
+
+## Worked example
+
+For a $4096\times4096$ weight and rank $8$, trainable parameters drop from $16{,}777{,}216$ to $65{,}536$ for this projection. A common initialization sets $B=0$ and gives $A$ a small nonzero initialization. That preserves the original outputs initially and still allows gradients to update $B$ on the first step.
+
+## Practical code
+
+This runnable PyTorch example updates only the adapters of a toy projection. The small example illustrates parameter flow without loading an 8B model.
+
+```python
+import torch
+from torch import nn
+
+torch.manual_seed(0)
+base = nn.Linear(4, 4, bias=False).requires_grad_(False)
+a = nn.Linear(4, 2, bias=False)
+b = nn.Linear(2, 4, bias=False)
+nn.init.zeros_(b.weight)
+optimizer = torch.optim.AdamW([*a.parameters(), *b.parameters()], lr=0.01)
+x = torch.eye(4)
+target = 2 * x
+
+def predict():
+    return base(x) + b(a(x))  # alpha / rank = 1
+
+assert torch.equal(predict(), base(x))
+for _ in range(100):
+    optimizer.zero_grad()
+    loss = (predict() - target).square().mean()
+    loss.backward()
+    optimizer.step()
+assert base.weight.grad is None
+print(round(loss.item(), 4))
+```
+
+For a first adapter-training lab, start with a small model and short sequences so you can measure memory use and iterate on the data. Freezing the base removes its parameter gradients and optimizer state, while activations and weights still take memory. QLoRA also quantizes the frozen base for training. Ollama inference and adapter training are distinct workflows. For a fair evaluation, compare base and adapter on the same held-out prompts and measure regressions as well as improvements.
+
+Read [Neural networks and training](#networks) for gradient updates and [Evaluating AI systems](#evaluation) for a fair base-versus-adapter comparison. Compare both versions under the same prompts, decoding settings, and resource limits.
+
+## Exercise
+
+If both $A$ and $B$ start at zero, why does the update get stuck?
+
+<details><summary>Show solution</summary>The gradient for each factor includes the other factor. Both gradients start at zero, so neither factor learns through this product.</details>
+
+[LoRA paper](https://arxiv.org/abs/2106.09685) · [QLoRA paper](https://arxiv.org/abs/2305.14314)
+

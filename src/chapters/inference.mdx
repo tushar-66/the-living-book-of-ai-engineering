@@ -1,0 +1,41 @@
+import { Animation } from '../Animations'
+
+## Follow a request through a model
+
+**Inference** uses a trained model to produce outputs. A runtime first formats messages and tokenizes the prompt. In **prefill**, the decoder processes the prompt positions, builds attention keys and values, and gets logits for the first new token. Each **decode** iteration processes the latest sampled token, appends its key and value to the cache, and predicts the next token.
+
+A **KV cache** keeps key and value tensors so the model can reuse them as it generates additional tokens. New queries still attend to earlier permitted positions. The cache avoids recomputing their projections. Model weights, the KV cache, and runtime buffers all contribute to memory use.
+
+<Animation topic="local" />
+
+## Reason about memory and latency
+
+For a simple unsharded decoder with equal key and value dimensions, estimate cache bytes as:
+
+$$
+2 \times B \times T \times L \times H_{\mathrm{KV}} \times D_{\mathrm{head}} \times S
+$$
+
+Here $B$ is batch size, $T$ is sequence length, $L$ is the number of layers, $H_{\mathrm{KV}}$ counts key/value heads, $D_{\mathrm{head}}$ is features per head, and $S$ is bytes per cached number. The factor two accounts for keys and values. Actual allocation depends on the runtime, cache precision, paging, and model architecture.
+
+**Time to first token** measures the wait before output begins. It may include scheduling, tokenization, model loading, and prefill. **Decode throughput** describes the rate once output is generating. A longer prompt can increase the first metric and alter the second. Measure them separately.
+
+## Estimate a toy cache
+
+```python
+def cache_bytes(batch, tokens, layers, kv_heads, width, bytes_per_value):
+    return 2 * batch * tokens * layers * kv_heads * width * bytes_per_value
+
+usage = cache_bytes(1, 2048, 16, 4, 64, 2)
+assert usage / 2**20 == 32
+assert cache_bytes(1, 4096, 16, 4, 64, 2) == 2 * usage
+```
+
+A model's **context window** is the token budget it can process in a request. Account for message formatting, history, retrieved evidence, and expected output. In [RAG](#rag), a common trade-off is whether another passage is worth the extra tokens. [Quantization](#quantization) covers a way to reduce storage and some costs, and the [Ollama lab](#local) lets you measure an actual runtime.
+
+## Check your understanding
+
+If batch size stays constant and the context doubles, what happens to this cache estimate and to the model's raw weight size?
+
+<details><summary>Show solution</summary>The cache estimate doubles. The weight size remains the same because the parameters do not depend on the prompt length.</details>
+

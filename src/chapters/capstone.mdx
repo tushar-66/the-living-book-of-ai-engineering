@@ -1,0 +1,56 @@
+## Build the first complete version
+
+Create a documentation assistant for a tiny help center. By the end, you should be able to explain how a question is scored, where an answer came from, and when the system should decline. Start with three known passages and a simple lexical baseline. This gives you an end-to-end result before you add an embedding model or a text generator.
+
+### 1. Retrieve and cite a passage
+
+The program below tokenizes on word boundaries, counts overlapping unique words, and returns the highest-scoring passage with its ID. A score of zero returns no answer. This is an extractive baseline: the final text is copied from a source.
+
+```python
+import re
+
+DOCUMENTS = {
+    "reset": "Use the reset link to change your password.",
+    "refund": "Request a refund within thirty days of purchase.",
+    "invoice": "Download invoices from the billing page.",
+}
+
+def words(text):
+    return set(re.findall(r"\b[^\W_]+\b", text.casefold()))
+
+def retrieve(question, documents):
+    query = words(question)
+    ranked = sorted(
+        ((len(query & words(passage)), key) for key, passage in documents.items()),
+        key=lambda result: (-result[0], result[1]),
+    )
+    if not ranked or ranked[0][0] == 0:
+        return None
+    return ranked[0][1]
+
+def answer(question):
+    key = retrieve(question, DOCUMENTS)
+    return (DOCUMENTS[key], key) if key else None
+
+assert answer("Where is the password reset link?")[1] == "reset"
+assert answer("Refund deadline?")[1] == "refund"
+assert answer("What is today's weather?") is None
+```
+
+### 2. Replace one component at a time
+
+- Use [retrieval embeddings](#embeddings) and [cosine ranking](#vector-search) to support queries that share few words with the source. Keep the lexical version as your baseline.
+- Follow [RAG](#rag) to assemble the evidence, add source IDs, and ask a generator to respond using supplied passages. Treat returned text as data and enforce behavior through the host.
+- Add a read-only [tool](#tools) for a request whose answer depends on live information, such as the visible status of a catalog record.
+- Use [evaluation](#evaluation) to compare both versions on answerable, unanswerable, and ambiguous cases. Inspect actual citations, not just matching IDs.
+
+### 3. Decide whether the next feature helps
+
+Try “How can I regain access to my account?” The lexical model may have no overlap with the password passage and may decline. Then try “Where can I download invoices for my refund?” It may score the wrong intent because more words overlap. Add the first to a paraphrase set and the second to an ambiguity set. Decide whether to retrieve better candidates, ask the user to clarify, or do both.
+
+## Check your understanding
+
+Your new model produces smoother prose, but its sources support fewer claims. What would count as improvement?
+
+<details><summary>Show solution</summary>Require a gain on the target failure, such as paraphrase recall, while preserving citation support and useful abstention on held-out cases. Fluency alone is insufficient.</details>
+

@@ -1,0 +1,44 @@
+import { Animation } from '../Animations'
+
+## Decide what needs an external system
+
+[RAG](#rag) can retrieve a policy from documents. A question about the status of a particular request depends on current application data. A tool is a host-provided operation the model can ask the application to perform, such as looking up the status for an authorized record.
+
+## A model proposes a call
+
+A tool description gives the model a function name, argument schema and purpose. The model emits a structured call. The host application checks the tool exists, validates inputs, applies authorization and dispatches the function. It returns the result with the matching call identifier so the model can continue. A valid payload is only one condition for execution. Runtime permission is determined by the host.
+
+<Animation topic="tools" />
+
+## Practical code
+
+The function below represents a read-only catalog lookup. The caller supplies the authenticated user's permitted IDs from server-side state.
+
+```python
+def lookup(call, catalog, allowed_ids):
+    if call.get("name") != "get_title":
+        return {"error": "unknown_tool"}
+    args = call.get("arguments")
+    if not isinstance(args, dict) or set(args) != {"id"}:
+        return {"error": "invalid_arguments"}
+    key = args["id"]
+    if not isinstance(key, str) or key not in allowed_ids:
+        return {"error": "unavailable"}
+    if key not in catalog:
+        return {"error": "unavailable"}
+    return {"title": catalog[key]}
+
+assert lookup({"name": "get_title", "arguments": {"id": "a"}},
+              {"a": "Embeddings"}, {"a"}) == {"title": "Embeddings"}
+```
+
+Model output and tool results can both contain untrusted text. Keep execution decisions within the host and treat result text as data. Bound time and the number of tool turns. For tools that mutate state, define retry semantics and deduplicate repeated requests by operation ID.
+
+Evaluate tool choice, argument validity, and handling of errors as separate outcomes. The [evaluation chapter](#evaluation) shows how to build cases and diagnose which part failed.
+
+## Exercise
+
+A model requests a well-formed ID the user cannot access. What should the host return?
+
+<details><summary>Show solution</summary>Reject the call with a generic unavailable result. That avoids revealing whether the requested record exists.</details>
+

@@ -1,0 +1,47 @@
+import { Animation } from '../Animations'
+
+## Build a search index in two phases
+
+At ingestion, split long documents into passages with stable IDs. Compute a [retrieval embedding](#embeddings) per passage and store its text, vector, and metadata. At query time, encode the question with the same compatible encoder, apply any access or category filters, and rank eligible items using the model’s metric. A vector database manages the index and associated updates, metadata, and queries.
+
+## Retrieval is a ranking problem
+
+Store a vector and a stable ID with metadata for each indexed item. Embed the query with the matching model and prescribed query formatting. Score eligible candidates with the chosen metric, and return the highest-ranking IDs. An exact scan compares against every eligible item. Approximate nearest-neighbor indexes use data structures such as HNSW to reduce the work, at the cost of sometimes missing exact neighbors.
+
+<Animation topic="vector-search" />
+
+## Worked example
+
+Let the exact top three IDs be A, B and C. If an index returns B, A and D, its recall@3 against the exact baseline is $2/3$. This measures neighbor recovery. To evaluate relevance to the application, use human judgments or a labeled set of queries and expected evidence.
+
+## Practical code
+
+```python
+def top_k(query, items, k):
+    # All vectors in this example are normalized and have equal dimension.
+    scores = [(sum(a * b for a, b in zip(query, vector, strict=True)), key)
+              for key, vector in items.items()]
+    return sorted(scores, key=lambda pair: (-pair[0], pair[1]))[:k]
+
+items = {"A": (1, 0), "B": (0.8, 0.6), "C": (0, 1)}
+assert top_k((1, 0), items, 2) == [(1, "A"), (0.8, "B")]
+```
+
+Keep the exact baseline to compare recall and latency on the same filtered queries. Check how filters interact with candidate generation, especially for sparse tenant or category filters. Version the encoder and index together when changing dimensions or metrics.
+
+## How graph search narrows the field
+
+An approximate graph index can start from an entry point and inspect promising neighbors. The animation shows a greedy walk through a small graph. HNSW also uses layers and a candidate list, so it can explore more than a single path.
+
+<Animation topic="graph" />
+
+The returned IDs let you fetch exact source passages. [Retrieval-augmented generation](#rag) uses those passages as evidence for a generated answer.
+
+## Exercise
+
+For the same top-three baseline, what is recall@3 if the approximate list is C, B, A?
+
+<details><summary>Show solution</summary>Recall@3 is 1 because all three IDs were recovered. An order-sensitive metric can still detect rank changes.</details>
+
+[HNSW paper](https://arxiv.org/abs/1603.09320)
+

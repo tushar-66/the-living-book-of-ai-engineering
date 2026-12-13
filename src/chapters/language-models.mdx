@@ -1,0 +1,43 @@
+## Make a prediction at every position
+
+A causal language model assigns probabilities to possible next tokens. In training, a token sequence can provide a target at each position by shifting it one place. Given “the password expired,” the target after “the” is “password.” After “the password,” it is “expired.” The targets can be scored in parallel during training because [causal attention](#transformers) prevents the model from reading future tokens at each position.
+
+The final hidden state at a position goes through a projection into vocabulary logits. Softmax normalizes these scores into probabilities. **Cross-entropy** for one target is the negative log of the probability assigned to that target. As a correct token's probability increases, its loss falls.
+
+$$
+p_i=\frac{e^{z_i}}{\sum_j e^{z_j}},\qquad
+L=-\log p_{\mathrm{target}}
+$$
+
+If the correct token receives probability $0.75$, its loss is about $0.288$. At probability $0.25$, the loss rises to about $1.386$. This training objective makes continuation plausible. A plausible continuation can still be false, so later chapters add sources and evaluation.
+
+## Decode one token, then repeat
+
+Generation starts with a prompt. Compute next-token probabilities, choose a token, append it, and repeat until an end token or a configured limit. **Greedy** decoding selects the highest-scoring token. Sampling adds variation. **Temperature** rescales logits before sampling. Lower positive temperatures sharpen the distribution. **Top-p** sampling limits choices to a high-probability set whose cumulative mass reaches a threshold.
+
+### Compute stable probabilities
+
+```python
+from math import exp, isclose, log
+
+def probabilities(logits, temperature=1.0):
+    if temperature <= 0:
+        raise ValueError("temperature must be positive")
+    top = max(logits)
+    masses = [exp((score - top) / temperature) for score in logits]
+    return [mass / sum(masses) for mass in masses]
+
+first, second = probabilities([0, log(3)])
+assert isclose(second, 0.75)
+assert isclose(-log(second), 0.28768207245)
+assert probabilities([0, log(3)], 0.5)[1] > second
+```
+
+**Pretraining** fits broad behavior from a large dataset. **Instruction tuning** uses examples of requests and desired responses to improve instruction-following. Preference-based methods can further shape responses. At inference time, prompts provide temporary context. Parameter updates require a training process, introduced again in [LoRA](#lora).
+
+## Check your understanding
+
+A model sees a new policy in a prompt and answers a question about it. Which part of the system changed?
+
+<details><summary>Show solution</summary>The input context changed. The model used the new tokens when computing its prediction and kept the same trained parameters.</details>
+

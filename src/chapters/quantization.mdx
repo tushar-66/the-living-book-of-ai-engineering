@@ -1,0 +1,40 @@
+import { Animation } from '../Animations'
+
+## Start with a memory budget
+
+[Inference](#inference) separates model weights from context-dependent cache and runtime buffers. Quantizing weights reduces the bytes used to store their values. Quantizing cache entries is a separate choice. Measure peak memory, model quality, and latency for the workload you intend to run.
+
+## Store weights with fewer bits
+
+A quantizer maps many real numbers to the same stored code. For a simple symmetric teaching example, choose scale $s>0$ and integer bounds $-7$ to $7$. Round $w/s$, clip to the representable range, and reconstruct $\hat w=sq$. Per-group scales can better match local weight ranges at the cost of metadata. If clipping does not occur, nearest rounding keeps absolute error within $s/2$.
+
+<Animation topic="quantization" />
+
+## Worked example
+
+For $s=0.25$ and weights $[0.64,-0.42,2.0]$, the codes are $[3,-2,7]$ and reconstructed values are $[0.75,-0.5,1.75]$. The last value clips. Its absolute error is $0.25$, larger than half the step. An 8-billion-parameter model at four bits per parameter has about 4 GB of raw weight codes. File size and inference memory also include scales, other tensors, caches, and runtime overhead.
+
+## Practical code
+
+```python
+def quantize(weights, scale):
+    if scale <= 0:
+        raise ValueError("Scale must be positive")
+    return [max(-7, min(7, round(value / scale))) for value in weights]
+
+weights = [0.64, -0.42, 2.0]
+codes = quantize(weights, 0.25)
+restored = [code * 0.25 for code in codes]
+assert restored == [0.75, -0.5, 1.75]
+```
+
+Formats such as GGUF can store tensors with different quantization schemes. Real formats can use codebooks, group scales or other representations. Kernel and hardware support determine whether compression also improves latency. Compare memory, throughput and quality on the same task.
+
+## Exercise
+
+For a single shared scale, what happens when you increase it to cover a large outlier?
+
+<details><summary>Show solution</summary>Clipping can decrease, but the step gets coarser for the remaining weights. Smaller groups help isolate such outliers.</details>
+
+[llama.cpp quantization tooling](https://github.com/ggml-org/llama.cpp/tree/master/tools/quantize)
+

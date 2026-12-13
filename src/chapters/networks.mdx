@@ -1,0 +1,40 @@
+## From a predictor to a trainable network
+
+A neuron computes a weighted sum plus a bias. It may pass that value through an **activation function**, such as ReLU, which returns $\max(0,z)$. Without nonlinear activations, stacking affine layers collapses to another affine transformation. Nonlinear layers let a network represent relationships that a single linear score cannot express.
+
+For example, suppose two signals can each make a ticket urgent, but receiving both together indicates a duplicate update and cancels urgency. A single straight line cannot separate the two urgent corners of this four-point pattern from the other two. Two hidden ReLU units can compute $\max(0,x_1-x_2)$ and $\max(0,x_2-x_1)$, and their sum is one exactly when the two binary signals differ.
+
+## Follow one update by hand
+
+Use one parameter $w$ to predict a number $\hat y=wx$. With $x=2$, target $y=6$ and starting weight $w=1$, the prediction is $2$. Squared error is $(2-6)^2=16$. The derivative with respect to $w$ is $2(wx-y)x=-16$. Subtracting the gradient times a learning rate of $0.1$ moves the parameter to $2.6$. The prediction rises to $5.2$ and the squared error falls to $0.64$.
+
+$$
+L=(wx-y)^2,\qquad w_{\mathrm{new}}=w-\eta\frac{\partial L}{\partial w}
+$$
+
+**Backpropagation** applies the chain rule from the loss through operations used to make the prediction. The optimizer uses those gradients to update parameters. A **batch** groups several examples into one update, and an **epoch** is one pass through the training dataset.
+
+## Try a gradient update
+
+```python
+from math import isclose
+
+def step(weight, x, target, rate):
+    error = weight * x - target
+    return weight - rate * 2 * error * x
+
+updated = step(1, x=2, target=6, rate=0.1)
+assert isclose(updated, 2.6)
+assert isclose((updated * 2 - 6) ** 2, 0.64)
+```
+
+In classification, the output layer can produce scores called **logits**. [Inside the transformer](#transformers) uses a related operation, softmax, to turn attention scores into weights. [Language-model generation](#language-models) uses it to turn vocabulary logits into probabilities.
+
+## Check your understanding
+
+If the learning rate is $1$ in the same update, will the loss decrease?
+
+<details><summary>Show solution</summary>No. The weight jumps to 17, the prediction to 34, and squared error to 784. The step overshoots the minimum.</details>
+
+[Neural networks](https://developers.google.com/machine-learning/crash-course/neural-networks)
+

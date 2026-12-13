@@ -1,0 +1,51 @@
+import { AttentionLab } from '../Diagrams'
+import { Animation } from '../Animations'
+
+## What goes into a transformer block?
+
+[Token lookup](#tokenizers) gives one vector per sequence position. A transformer block updates all position vectors. Its attention operation mixes information across positions, and its feed-forward operation transforms the features of each position individually. The block preserves the feature width so it can pass the sequence to the next block.
+
+## Why attention exists
+
+A token may need context from far away. Attention gives each position a way to mix information across allowed positions. For each head, projected queries and keys determine how much attention is assigned to each position, and projected values carry the information being mixed. A causal decoder masks future positions so training cannot use targets that generation would not yet know.
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V,\qquad
+Y=\operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)V
+$$
+
+Here $Q,K\in\mathbb{R}^{T\times d_k}$, and the mask $M_{ij}=-\infty$ for $j>i$ and $0$ otherwise. Softmax runs across keys. Scaling by $\sqrt{d_k}$ helps control logit variance as the head dimension grows. Multiple heads are concatenated and projected. Feed-forward layers transform features at each position, while residual connections and normalization support deep stacks. Positional information can be encoded with rotations on queries and keys, as in RoPE.
+
+<Animation topic="attention" />
+
+## Worked example and code
+
+At the second position, let the scaled logits be $[0,\ln 3]$ and scalar values $[2,6]$. Softmax returns $[1/4,3/4]$, and the result is $5$. At position one, causal masking permits only the first key, so the result is $2$. The matrix adds a third value of $0$ to illustrate a fully unmasked row.
+
+<AttentionLab />
+
+```python
+from math import exp, log
+
+def causal_mix(logits, values, position):
+    allowed = logits[:position + 1]
+    largest = max(allowed)
+    weights = [exp(score - largest) for score in allowed]
+    return sum(w * v for w, v in zip(weights, values[:position + 1], strict=True)) / sum(weights)
+
+assert causal_mix([0, log(3)], [2, 6], 0) == 2
+assert abs(causal_mix([0, log(3)], [2, 6], 1) - 5) < 1e-9
+```
+
+A language-model head projects the final hidden state to vocabulary logits. Generation chooses or samples a token, appends it and continues. During decoding a KV cache stores prior keys and values per layer to avoid recomputing them each step. It grows with sequence length. Full causal attention over a prompt still has quadratic pairwise work in sequence length.
+
+In the formula, the query is a learned projection of the position being updated, a key is the representation used for matching, and a value is the information to mix. See [Vectors and matrices](#vectors) for the dot product, then [How language models generate](#language-models) for the projection that turns hidden states into output probabilities.
+
+## Exercise
+
+Why subtract the largest allowed logit before exponentiating?
+
+<details><summary>Show solution</summary>The common multiplicative factor cancels in softmax. The largest exponent becomes 1, avoiding overflow without changing probabilities.</details>
+
+[Attention Is All You Need](https://arxiv.org/abs/1706.03762)
+

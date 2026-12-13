@@ -1,0 +1,41 @@
+## Give data a shape
+
+A **scalar** holds one number. A **vector** is an ordered list of numbers. A **matrix** is a rectangular grid of numbers. In code, a **tensor** is a multidimensional array. Its shape records the lengths of its axes. Batch, token position, and feature are three axes a language model commonly uses.
+
+Represent a ticket with two features, whether it contains “refund” and whether it contains “password.” The ticket “I forgot my password” becomes $x=(0,1)$. Feature ordering matters. Every ticket uses the same order. These are hand-designed features. [Retrieval embeddings](#embeddings) will replace them with features learned from data.
+
+## Compute a score with a dot product
+
+Multiply corresponding entries, then add the products. A billing-weight vector $w=(3,-1)$ gives $w^\top x=3(0)-1(1)=-1$. One row of weights gives one score. Stack rows into a matrix to score billing and technical queues in one operation.
+
+$$
+\begin{bmatrix}3&-1\\-1&3\end{bmatrix}
+\begin{bmatrix}0\\1\end{bmatrix}
+=
+\begin{bmatrix}-1\\3\end{bmatrix}
+$$
+
+Here the input has two features and the output contains two scores. A bias adds a learned offset to each score. A neural network repeatedly transforms such vectors. Transformers also use dot products to compare queries with keys, and semantic search uses normalized dot products to compare documents.
+
+## Implement a matrix–vector product
+
+```python
+def dot(left, right):
+    return sum(a * b for a, b in zip(left, right, strict=True))
+
+def project(rows, vector, bias):
+    return [dot(row, vector) + offset
+            for row, offset in zip(rows, bias, strict=True)]
+
+scores = project([(3, -1), (-1, 3)], (0, 1), [0, 0])
+assert scores == [-1, 3]
+```
+
+A shape check answers a mechanical question: can the multiplication run? A feature check answers a separate question: does each weight multiply the feature it was meant to represent?
+
+## Check your understanding
+
+A matrix has shape $4\times 3$ and multiplies a column of shape $3\times 1$. What is the result's shape?
+
+<details><summary>Show solution</summary>4 × 1. Each of the four rows produces one dot product across the three input features.</details>
+
