@@ -34,3 +34,10 @@ Should a help-center assistant estimate a refund deadline from writing style, or
 
 <details><summary>Show solution</summary>Use the order date and authoritative policy. A model might recognize that the user is asking about a deadline, while a lookup and deterministic calculation supply the date.</details>
 
+## One project, many ideas
+
+Follow a fictional help-center assistant through the rest of the book. A user asks “How can I regain access to my account?” The documentation says “Use the reset link to change your password.” The two texts have different wording. Our job is to make the assistant retrieve the right evidence, answer from it, and admit when it does not know.
+
+Start with [numbers and vectors](#vectors), then learn how a model [reads text](#tokenizers), [mixes context](#transformers), and [predicts tokens](#language-models). Next, represent whole passages as [embeddings](#embeddings), calculate [similarity](#cosine), store and search them in a [vector index](#vector-search), and combine retrieval with generation in [RAG](#rag). Finally, compare [adapter training](#lora) with retrieval, and measure the result in the [capstone](#capstone).
+
+Each project checkpoint asks what problem the previous step leaves unsolved. Work the small examples by hand first, then run the code. The website itself is static and needs no AI service. Optional local labs clearly identify their prerequisites.

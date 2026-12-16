@@ -44,3 +44,32 @@ What happens if you average all three rows, including padding?
 
 <details><summary>Show solution</summary>The result becomes (2/3, 2/3). Direction survives for this particular zero padding example, but length changes. Nonzero padding could change both.</details>
 
+## Project checkpoint: find a password document without matching words
+
+Our assistant has three help-center passages. For intuition, imagine a two-dimensional space where the first axis loosely represents account access and the second represents billing.
+
+```text
+Password reset passage   [4, 1]
+Billing invoice passage  [1, 4]
+User question            [3, 1]
+```
+
+The question “How can I regain access?” and the password-reset passage share few obvious keywords, but their arrows point in similar directions. Real embeddings have learned dimensions, not explicit human-assigned axes. The diagram is a teaching simplification.
+
+To get real vectors using a local Ollama installation, pull an embedding model and send two passages and a question. This optional experiment requires Ollama running locally; it is not required to use this website.
+
+```bash
+ollama pull nomic-embed-text
+curl http://localhost:11434/api/embed -d '{
+  "model": "nomic-embed-text",
+  "input": [
+    "search_document: Use the reset link to change your password.",
+    "search_document: Download invoices from the billing page.",
+    "search_query: How can I regain access to my account?"
+  ]
+}'
+```
+
+The response contains one embedding per input. Inspect their dimensions. Retrieval prefixes are model-specific; check the chosen model's instructions before indexing. Use a compatible model and consistent preprocessing at ingestion and search time.
+
+**What we have built:** a vector per passage and per query. In the [next checkpoint](#cosine), we will decide which vector is most relevant with a calculation, not intuition alone.

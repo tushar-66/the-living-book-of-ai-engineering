@@ -64,3 +64,22 @@ If both $A$ and $B$ start at zero, why does the update get stuck?
 
 [LoRA paper](https://arxiv.org/abs/2106.09685) · [QLoRA paper](https://arxiv.org/abs/2305.14314)
 
+## Project checkpoint: teach behavior without memorizing policies
+
+Our help-center assistant can retrieve current policy documents. Suppose its answers still fail to follow the required format: summary, source IDs, and next action. Start by evaluating a better prompt. If that repeatedly fails, adapter training might help with the response pattern.
+
+A toy rank-one update shows exactly what changes. Let the frozen base be the identity matrix, A = [0.2, 0.3], B = [0.5, -0.5] as a column, and alpha divided by rank equal to 1.
+
+```python
+W = [[1., 0.], [0., 1.]]
+A = [.2, .3]
+B = [.5, -.5]
+updated = [[W[i][j]+B[i]*A[j] for j in range(2)] for i in range(2)]
+print(updated)  # [[1.1, 0.15], [-0.1, 0.85]]
+```
+
+The example illustrates the additive update, not training. In real fine-tuning, an optimizer learns A and B from examples. It is not a database update.
+
+Use retrieval to update changing refund deadlines, product documentation or account policies. Use LoRA only when representative evaluation supports learning a more consistent behavior. To compare, create fictional training examples and a separate held-out set, then measure format validity, factual support and regressions with and without an adapter. Never train on credentials or sensitive customer content.
+
+**What we have built:** a decision framework for adapting a model. Compare your final assistant against its baseline in [evaluation](#evaluation).

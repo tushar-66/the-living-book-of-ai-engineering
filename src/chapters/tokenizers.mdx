@@ -38,3 +38,19 @@ For a batch of 4 token sequences padded to length 128 and an embedding width of 
 
 <details><summary>Show solution</summary>The result has shape 4 × 128 × 768. A separate mask specifies which padded positions are usable.</details>
 
+## Project checkpoint: how does our help-center assistant read a question?
+
+We will keep returning to one question throughout this book: **How can I regain access to my account?** Imagine that you are building an assistant for a company's help center. The correct documentation says “Use the reset link to change your password.” How can a machine connect them?
+
+Start with an even smaller input, “Reset my password”. A deliberately simplified vocabulary might assign these pieces:
+
+```text
+Text:       Reset    my    password
+Token IDs:  17       8     91
+```
+
+These IDs are invented. The real boundaries and IDs depend on the tokenizer. They are labels, not numerical features: ID 91 is not more meaningful than ID 17, and IDs 90 and 91 are not necessarily related.
+
+A word-level vocabulary would struggle with a new identifier such as ResetPasswordAsync. A subword tokenizer can often compose unfamiliar text out of existing pieces. Try changing the input to the identifier in the experiment above and compare the resulting pieces. The built-in experiment is illustrative; a checkpoint's actual tokenizer may split it differently.
+
+**What we have built:** a representation the model can look up. We still cannot compare the meaning of two questions. First the model must contextualize its token vectors in [the transformer](#transformers), and then we will use a retrieval encoder to produce searchable passage vectors.
