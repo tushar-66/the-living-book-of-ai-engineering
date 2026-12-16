@@ -1,8 +1,12 @@
 import { Sample } from '../Practice'
 
+## Predict the next token of our reset answer
+
+The transformer produced contextual representations. Our assistant wants to generate “Use the reset link to change your password.” It must predict each token in order; this mechanism can generate fluent text but does not establish the source's truth.
+
 ## Make a prediction at every position
 
-A causal language model assigns probabilities to possible next tokens. In training, a token sequence can provide a target at each position by shifting it one place. Given “the password expired,” the target after “the” is “password.” After “the password,” it is “expired.” The targets can be scored in parallel during training because [causal attention](#transformers) prevents the model from reading future tokens at each position.
+A causal language model assigns probabilities to possible next tokens. In training, a token sequence can provide a target at each position by shifting it one place. Given “Use the reset link,” the target after “Use” is “the.” After “Use the,” it is “reset.” The targets can be scored in parallel during training because [causal attention](#transformers) prevents the model from reading future tokens at each position.
 
 The final hidden state at a position goes through a projection into vocabulary logits. Softmax normalizes these scores into probabilities. **Cross-entropy** for one target is the negative log of the probability assigned to that target. As a correct token's probability increases, its loss falls.
 
