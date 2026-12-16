@@ -14,7 +14,7 @@ test('production chapters and assets load beneath a repository path', async ({ p
     const target = await link.getAttribute('href');
     await link.click();
     await expect(page).toHaveURL(`/course/${target}`);
-    await expect(page.locator('.prose pre')).toBeVisible();
+    await expect(page.locator('.prose pre').first()).toBeVisible();
     await expect(page.locator('.katex-error')).toHaveCount(0);
   }
   await page.goto('/course/#lora');
@@ -74,7 +74,7 @@ test('cosine updates with angle and stays fixed under positive scaling', async (
   await page.getByRole('slider', { name: /Angle/ }).press('End');
   await expect(result).toContainText('-1.000');
   await page.getByText('Show solution').click();
-  await expect(page.getByText('Dot product ranks', { exact: false })).toBeVisible();
+  await expect(page.getByText('Dot product ranks the longer vector higher', { exact: false })).toBeVisible();
 });
 
 test('mobile chapter navigation and reduced motion', async ({ page }) => {
@@ -150,7 +150,7 @@ test('each chapter opens a working subject-specific experiment', async ({ page }
     ['tools','input','Denied'],
     ['evaluation','Retrieval','Correct.'],
     ['capstone','Resolve access paraphrase','2/3 checks pass'],
-    ['language-models','Choose most likely','the'],
+    ['language-models','Choose most likely','Use'],
   ];
   for (const [id,action,result] of cases) {
     await page.goto('/course/#'+id);
@@ -161,7 +161,7 @@ test('each chapter opens a working subject-specific experiment', async ({ page }
   }
   for (const id of ['vectors','networks','tokenizers','transformers','inference','embeddings','cosine','vector-search','rag','quantization','lora','local']) {
     await page.goto('/course/#'+id);
-    const lab = page.locator('.practice');
+    const lab = page.locator('.practice').filter({has: id === 'embeddings' ? page.getByRole('button',{name:'Where can I download invoices?'}) : id === 'tokenizers' ? page.getByRole('textbox') : page.getByRole('slider')}).first();
     await expect(lab).toBeVisible();
     const before = await lab.innerText();
     if (id === 'tokenizers') await lab.getByRole('textbox').fill('AI');
