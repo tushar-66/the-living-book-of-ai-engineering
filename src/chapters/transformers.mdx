@@ -10,11 +10,12 @@ Our user's account question can include a reference: “I cannot access my accou
 
 We use a tiny query q = [1, 0] and these illustrative projections. They are internal token features, distinct from the whole-document embeddings used for search.
 
-| Earlier token | Key | Value |
-| --- | --- | --- |
-| account | [2, 0] | [1, 0] |
-| reset | [1, 0] | [0, 1] |
-| access | [0, 1] | [1, 1] |
+```text
+Earlier token   Key     Value
+account         [2, 0]  [1, 0]
+reset           [1, 0]  [0, 1]
+access          [0, 1]  [1, 1]
+```
 
 1. Compute q dot each key: 2, 1, 0.
 2. Divide by the square root of the key dimension, 2.
