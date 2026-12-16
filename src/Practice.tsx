@@ -224,7 +224,7 @@ export function Train() {
     gradient = 4 * error;
   return (
     <Lab
-      title="Train one weight"
+      title="Train one routing weight"
       prompt="The input is 2 and the target is 6. Predict whether the next update will move the weight toward 3."
     >
       <Slider
@@ -254,7 +254,7 @@ export function Train() {
       <h3>Which corners can one score separate?</h3>
       <p>
         The four binary inputs represent two signals. Exactly one active signal
-        should produce 1. Compare the linear score x + y with the two-unit ReLU
+        allows automatic routing (1); both or neither require clarification (0). Compare the linear score x + y with the two-unit ReLU
         construction in this lesson.
       </p>
       <button aria-pressed={hidden} onClick={() => H(!hidden)}>
@@ -364,8 +364,8 @@ export function Sample() {
     [topP, P] = useState(1),
     [tokens, S] = useState<string[]>([]);
   const previous = tokens.at(-1) ?? "start",
-    words = previous === "the" ? ["cat", "dog", "bird"] : ["the", "a", "one"];
-  const masses = [3, 2, 1].map((v) => v ** (1 / temp)),
+    words = previous === "Use" ? ["the", "a", "your"] : previous === "the" ? ["reset", "billing", "refund"] : previous === "reset" ? ["link", "page", "email"] : ["Use", "Contact", "Delete"];
+  const masses = [2, 1, 0].map((v) => Math.exp(v / temp)),
     sum = masses.reduce((a, b) => a + b);
   let cumulative = 0;
   const eligible = masses.map((mass) => {
@@ -383,7 +383,7 @@ export function Sample() {
   }
   return (
     <Lab
-      title="Sample a tiny language model"
+      title="Sample the reset answer"
       prompt="Compare greedy and sampled continuations. This toy model uses a hand-written table conditioned on the previous word."
     >
       <blockquote>{tokens.join(" ") || "Begin a sequence…"}</blockquote>
@@ -650,7 +650,7 @@ export function Inspector() {
   const [id, S] = useState("a");
   const state =
     id === "a"
-      ? "Executed · returned “Embeddings”"
+      ? "Executed · returned “locked”"
       : id === "b"
         ? "Denied · outside the permitted records"
         : id.trim() === ""
@@ -658,14 +658,14 @@ export function Inspector() {
           : "Unavailable · no permitted matching record";
   return (
     <Lab
-      title="Inspect a catalog request"
+      title="Inspect an account status request"
       prompt="The host validates the ID, checks permissions, then looks it up. Record a is allowed, b is denied, and other nonempty IDs in this fixture are allowed but absent."
     >
       <label>
         Requested record
         <input value={id} maxLength={20} onChange={(e) => S(e.target.value)} />
       </label>
-      <code>get_title({JSON.stringify(id)})</code>
+      <code>get_account_status({JSON.stringify(id)})</code>
       <p>{state}</p>
       <p>
         Detailed reasons appear in this teaching trace. The caller should
