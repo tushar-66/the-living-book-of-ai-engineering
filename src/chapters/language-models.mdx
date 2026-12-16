@@ -45,3 +45,23 @@ A model sees a new policy in a prompt and answers a question about it. Which par
 
 <details><summary>Show solution</summary>The input context changed. The model used the new tokens when computing its prediction and kept the same trained parameters.</details>
 
+## Project checkpoint: from a useful representation to a response
+
+When asked “How can I regain access to my account?”, a language model might begin “Use the reset link...” Each step predicts a distribution over possible next tokens. Suppose a tiny invented vocabulary contains Use, Contact and Delete, and its output logits are 2, 1 and 0.
+
+```python
+from math import exp
+
+logits = [2, 1, 0]
+def probabilities(temperature):
+    scaled = [x/temperature for x in logits]
+    e = [exp(x-max(scaled)) for x in scaled]
+    return [round(x/sum(e), 3) for x in e]
+
+print(probabilities(1))    # [0.665, 0.245, 0.090]
+print(probabilities(0.5))  # [0.867, 0.117, 0.016]
+```
+
+At lower temperature the distribution is sharper; this does not make facts more accurate. Greedy decoding would select Use. Real output heads predict over a much larger vocabulary, and each appended token changes the next step's context.
+
+**What we have built:** a generator. It can produce fluent text but does not automatically know our company's policy. The retrieval chapters will give it external evidence; [inference](#inference) explains the cost of generating the answer.
