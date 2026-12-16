@@ -154,7 +154,7 @@ test('each chapter opens a working subject-specific experiment', async ({ page }
   ];
   for (const [id,action,result] of cases) {
     await page.goto('/course/#'+id);
-    const lab = page.locator('.practice');
+    const lab = action === 'input' ? page.locator('.practice').first() : page.locator('.practice').filter({ has: page.getByRole('button', { name: action, exact: true }) });
     if (action === 'input') await lab.getByRole('textbox').fill('b');
     else await lab.getByRole('button',{name:action}).click();
     await expect(lab).toContainText(result);
@@ -165,8 +165,24 @@ test('each chapter opens a working subject-specific experiment', async ({ page }
     await expect(lab).toBeVisible();
     const before = await lab.innerText();
     if (id === 'tokenizers') await lab.getByRole('textbox').fill('AI');
-    else if (id === 'embeddings') await lab.getByRole('button',{name:'Account issue'}).click();
+    else if (id === 'embeddings') await lab.getByRole('button',{name:'Where can I download invoices?'}).click();
     else await lab.getByRole('slider').first().press('End');
     await expect.poll(()=>lab.innerText()).not.toEqual(before);
   }
+});
+
+test('shared corpus produces consistent results through embedding, cosine, search and RAG', async ({page}) => {
+  for (const id of ['embeddings','cosine','vector-search','rag','evaluation','capstone']) {
+    await page.goto('/course/#'+id);
+    const lab=page.locator('section[aria-label^="Shared project:"]');
+    await expect(lab).toContainText('reset');
+    await expect(lab).toContainText('0.9971');
+    await expect(lab).toContainText('0.5369');
+    await expect(lab).toContainText('0.3162');
+    await lab.getByRole('button',{name:'Where can I download invoices?'}).click();
+    await expect(lab).toContainText('expected source for selected question: invoice');
+  }
+  await page.goto('/course/#rag');
+  await page.getByRole('button',{name:"What is tomorrow's weather?"}).click();
+  await expect(page.locator('section[aria-label="Shared project: rag"]')).toContainText('Insufficient evidence.');
 });
