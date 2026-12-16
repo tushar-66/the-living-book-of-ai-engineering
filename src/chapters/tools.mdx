@@ -2,6 +2,10 @@ import { Inspector } from '../Practice'
 
 import { Animation } from '../Animations'
 
+## The reset document cannot reveal live account status
+
+The three passages explain password reset, invoices and refunds. They do not say whether a particular account is currently locked. A read-only get_account_status tool is needed. Only an authenticated user's authorized record may be accessed. In our toy host, account a is locked and permitted; account b is denied.
+
 ## Decide what needs an external system
 
 [RAG](#rag) can retrieve a policy from documents. A question about the status of a particular request depends on current application data. A tool is a host-provided operation the model can ask the application to perform, such as looking up the status for an authorized record.
@@ -16,11 +20,11 @@ A tool description gives the model a function name, argument schema and purpose.
 
 ## Practical code
 
-The function below represents a read-only catalog lookup. The caller supplies the authenticated user's permitted IDs from server-side state.
+The function below represents a read-only accounts lookup. The caller supplies the authenticated user's permitted IDs from server-side state.
 
 ```python
-def lookup(call, catalog, allowed_ids):
-    if call.get("name") != "get_title":
+def lookup(call, accounts, allowed_ids):
+    if call.get("name") != "get_account_status":
         return {"error": "unknown_tool"}
     args = call.get("arguments")
     if not isinstance(args, dict) or set(args) != {"id"}:
@@ -28,12 +32,12 @@ def lookup(call, catalog, allowed_ids):
     key = args["id"]
     if not isinstance(key, str) or key not in allowed_ids:
         return {"error": "unavailable"}
-    if key not in catalog:
+    if key not in accounts:
         return {"error": "unavailable"}
-    return {"title": catalog[key]}
+    return {"status": accounts[key]}
 
-assert lookup({"name": "get_title", "arguments": {"id": "a"}},
-              {"a": "Embeddings"}, {"a"}) == {"title": "Embeddings"}
+assert lookup({"name": "get_account_status", "arguments": {"id": "a"}},
+              {"a": "locked"}, {"a"}) == {"status": "locked"}
 ```
 
 Model output and tool results can both contain untrusted text. Keep execution decisions within the host and treat result text as data. Bound time and the number of tool turns. For tools that mutate state, define retry semantics and deduplicate repeated requests by operation ID.
