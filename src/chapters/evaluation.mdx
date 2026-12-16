@@ -1,4 +1,11 @@
 import { Cases } from '../Practice'
+import { RetrievalCheckpoint } from '../ProjectCheckpoint'
+
+## Evaluate the same four questions
+
+Use the reset, invoice, refund and weather questions from our shared corpus. The first three should retrieve their respective source; the fourth should decline. First measure deterministic cosine ranking, then repeat with actual embeddings and generation. This small fixture is not a statistically meaningful benchmark; retain a separate unseen set.
+
+<RetrievalCheckpoint stage="evaluate" />
 
 ## Choose measurements that match the task
 
@@ -16,8 +23,8 @@ Suppose the assistant gives the wrong reset deadline. The retriever may have mis
 
 ```python
 examples = [
-    {"expected": {"reset"}, "retrieved": ["reset", "billing"], "answer": "Use reset."},
-    {"expected": {"refund"}, "retrieved": ["billing"], "answer": "Try billing."},
+    {"expected": {"reset"}, "retrieved": ["reset", "invoice"], "answer": "Use reset."},
+    {"expected": {"refund"}, "retrieved": ["invoice"], "answer": "Try billing."},
     {"expected": set(), "retrieved": ["reset"], "answer": None},
 ]
 
