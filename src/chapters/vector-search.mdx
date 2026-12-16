@@ -49,3 +49,29 @@ For the same top-three baseline, what is recall@3 if the approximate list is C, 
 
 [HNSW paper](https://arxiv.org/abs/1603.09320)
 
+## Project checkpoint: persist the same two passages
+
+Once a corpus grows, a list of vectors in application memory may be inconvenient. Store the passage ID, source text, vector, and access metadata. Here is the exact search from the previous chapter using PostgreSQL with pgvector installed:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE help_passages (
+  id text PRIMARY KEY,
+  body text NOT NULL,
+  embedding vector(2) NOT NULL
+);
+INSERT INTO help_passages VALUES
+('password', 'Use the reset link to change your password.', '[4,1]'),
+('billing', 'Download invoices from the billing page.', '[1,4]');
+
+SELECT id, body, 1 - (embedding <=> '[3,1]'::vector) AS similarity
+FROM help_passages
+ORDER BY embedding <=> '[3,1]'::vector
+LIMIT 2;
+```
+
+Expect password first, with approximately 0.9971. pgvector's cosine-distance operator returns one minus cosine similarity. This exact scan uses toy vectors; use the real embedding dimension in production. At scale, compare approximate indexes against exact results before changing the design.
+
+If documents belong to different customers, authenticate the caller and enforce access restrictions during retrieval. Never retrieve unauthorized passages and ask the model to keep them secret.
+
+**What we have built:** a repeatable retrieval operation. We have a passage, not a generated answer. [RAG](#rag) uses that passage to answer the question.
