@@ -2,6 +2,10 @@ import { Quant } from '../Practice'
 
 import { Animation } from '../Animations'
 
+## Run the same assistant with smaller weights
+
+Use the four evaluation questions to compare the same model before and after quantization. Correct source IDs and appropriate abstention must survive. Keep retrieval vectors and prompts fixed. The weight example below isolates quantization error in a generator parameter; it does not modify the stored passage embeddings.
+
 ## Start with a memory budget
 
 [Inference](#inference) separates model weights from context-dependent cache and runtime buffers. Quantizing weights reduces the bytes used to store their values. Quantizing cache entries is a separate choice. Measure peak memory, model quality, and latency for the workload you intend to run.
