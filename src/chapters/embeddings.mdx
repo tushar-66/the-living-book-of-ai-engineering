@@ -1,62 +1,23 @@
-import { Neighbors } from '../Practice'
-
+import { Corpus, RetrievalCheckpoint } from '../ProjectCheckpoint'
 import { Animation } from '../Animations'
 
-## Search for meaning across different wording
+## The mismatch that keyword search misses
 
-Think back to the help center. The question “How do I regain access?” may be answered by a passage titled “Reset your password,” even though their important words differ. Keyword search provides a useful baseline. A retrieval encoder can map both phrases to vectors and make semantic comparisons possible.
+Our user asks “How can I regain access to my account?” The reset document contains neither regain nor access. We need an encoder that represents a whole passage or question so related meanings can be compared.
 
-<Neighbors />
+<Corpus />
 
-## Why represent language as vectors?
+The token IDs from [tokenization](#tokenizers) are vocabulary addresses. The contextual vectors from [attention](#transformers) represent positions. A retrieval embedding is usually a single fixed-size vector for the whole text, produced by an encoder using its prescribed pooling and preprocessing. The three document vectors shown here are deliberately hand-authored; we are not claiming the earlier toy token table generates them.
 
-Text is discrete. The token IDs 101 and 102 are bookkeeping keys, so subtracting them tells you nothing about meaning. A learned embedding maps an item to coordinates whose geometry can reflect patterns from training. The training objective determines which patterns matter. A model trained to match questions to passages can group passages that mean similar things even when they use different words.
+## Plot the same documents and question
 
-For an input token, an embedding table $E\in\mathbb{R}^{V\times d}$ has a row per vocabulary item and $d$ features per row. A **token embedding** is that initial row. A **contextual hidden state** is the result of processing a token with permitted context. A **retrieval embedding** is usually a fixed-size vector for a whole input, obtained using the embedding model's prescribed pooling and normalization. These vectors serve different purposes.
+<RetrievalCheckpoint stage="embed" />
 
-<Animation topic="embeddings" />
+The arrow for the account question points close to reset. Invoice and refund are more billing-oriented. Notice that the query need not equal a document vector exactly. A real encoder learns features from training, and its dimensions usually have no tidy human-readable names.
 
-## Worked example
+## Obtain real embeddings
 
-Suppose two short passages in a toy corpus map to $(0.8,0.6)$ and $(0,1)$. The first can still be near a query at $(1,0)$ even if the query shares no exact words with it. Their cosine scores are $0.8$ and $0$, respectively. Real coordinates are learned and typically have no simple feature names.
-
-## Practical code
-
-This toy mean pooling example shows how a mask prevents padding from shifting a sentence vector. Use your actual model's documented pooling rule in a real index.
-
-```python
-def mean_pool(rows, mask):
-    active = [row for row, keep in zip(rows, mask, strict=True) if keep]
-    if not active:
-        raise ValueError("Input has no valid tokens")
-    return [sum(column) / len(active) for column in zip(*active, strict=True)]
-
-assert mean_pool([(2, 0), (0, 2), (0, 0)], [1, 1, 0]) == [1, 1]
-```
-
-Track the model, version, dimensions, normalization and preprocessing used to build an index. Replacing an encoder generally requires re-embedding the corpus, even if the dimensions match.
-
-Many retrieval models learn from positive query–passage pairs and deliberately chosen negatives. An objective can reward higher scores for positives and lower scores for competing passages. The resulting geometry reflects those examples and can fail on data unlike them. Verify retrieval empirically for your corpus. The next chapter derives [cosine similarity](#cosine), one commonly used scoring rule.
-
-## Exercise
-
-What happens if you average all three rows, including padding?
-
-<details><summary>Show solution</summary>The result becomes (2/3, 2/3). Direction survives for this particular zero padding example, but length changes. Nonzero padding could change both.</details>
-
-## Project checkpoint: find a password document without matching words
-
-Our assistant has three help-center passages. For intuition, imagine a two-dimensional space where the first axis loosely represents account access and the second represents billing.
-
-```text
-Password reset passage   [4, 1]
-Billing invoice passage  [1, 4]
-User question            [3, 1]
-```
-
-The question “How can I regain access?” and the password-reset passage share few obvious keywords, but their arrows point in similar directions. Real embeddings have learned dimensions, not explicit human-assigned axes. The diagram is a teaching simplification.
-
-To get real vectors using a local Ollama installation, pull an embedding model and send two passages and a question. This optional experiment requires Ollama running locally; it is not required to use this website.
+Optional lab: install and run Ollama, then pull nomic-embed-text. The browser book does not need Ollama.
 
 ```bash
 ollama pull nomic-embed-text
@@ -65,11 +26,18 @@ curl http://localhost:11434/api/embed -d '{
   "input": [
     "search_document: Use the reset link to change your password.",
     "search_document: Download invoices from the billing page.",
+    "search_document: Request a refund within thirty days of purchase.",
     "search_query: How can I regain access to my account?"
   ]
 }'
 ```
 
-The response contains one embedding per input. Inspect their dimensions. Retrieval prefixes are model-specific; check the chosen model's instructions before indexing. Use a compatible model and consistent preprocessing at ingestion and search time.
+The response contains four vectors, with model-specific coordinates and dimensions. Those real vectors replace the toy vectors as a set; do not mix coordinates from different models. Follow your encoder's query/document formatting guidance.
 
-**What we have built:** a vector per passage and per query. In the [next checkpoint](#cosine), we will decide which vector is most relevant with a calculation, not intuition alone.
+The next chapter [cosine similarity](#cosine) calculates the displayed rankings from our exact same toy coordinates.
+
+## Optional animation: how a retrieval encoder groups meaning
+
+This schematic illustrates the general idea; the project plot above is the numerical source of truth.
+
+<Animation topic="embeddings" />
