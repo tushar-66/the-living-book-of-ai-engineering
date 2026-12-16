@@ -1,56 +1,36 @@
-import { Tokens } from '../Practice'
-
+import { TokenCheckpoint } from '../ProjectCheckpoint'
 import { Animation } from '../Animations'
 
-## Why text needs a numerical interface
+## Start with the password document
 
-A model receives arrays of numbers. [Vectors and matrices](#vectors) showed how to build those arrays by hand. For natural language, we need a consistent way to split text and a learnable way to represent each piece. That gives us two operations: tokenize text into IDs, then gather an embedding vector for each ID.
+Our assistant must answer “How can I regain access to my account?” using the reset document: “Use the reset link to change your password.” Before a model can interpret either sentence, its tokenizer must represent text as numbers. Take the shortened phrase **Reset my password**. Our toy vocabulary assigns IDs 1, 2 and 3 to Reset, ␣my and ␣password. The number is an address in a lookup table, not a measurement of meaning.
 
-<Tokens />
+<TokenCheckpoint />
 
-## From text to table lookup
+Try ResetPasswordAsync. A real subword tokenizer can compose unfamiliar text from pieces; our tiny fixture deliberately maps unmatched characters to ID 0. Real IDs and splits depend on the checkpoint. A full tokenizer can usually represent text without our toy unknown-character shortcut.
 
-A tokenizer converts text into a sequence of model-specific integer IDs. A subword vocabulary balances two costs: frequent strings can be encoded compactly, while rarer strings can still be composed from smaller pieces. Byte-level schemes can fall back to byte representations. Tokenizer families differ in normalization, whitespace handling, segmentation and special tokens. Prompt formatting can also add special tokens around message roles.
+## Turn those IDs into vectors
 
-<Animation topic="tokenizers" />
-
-Given IDs $[i_1,\ldots,i_T]$, a lookup selects $T$ rows of $E\in\mathbb{R}^{V\times d}$. Stacked rows form $X\in\mathbb{R}^{T\times d}$. Equivalently, a one-hot row $e_i^\top$ selects a row via $e_i^\top E$, but real implementations gather rows directly.
-
-## Practical code
+Suppose the three rows of a tiny token embedding table are [1, 0], [0, 1] and [2, 1]. These are token-level vectors, not the document-level reset vector [4, 1] that we will use for retrieval later. A token ID selects its row; the transformer then updates that row using context.
 
 ```python
-vocabulary = {"AI": 0, " engineering": 1}
-table = [(0.2, -0.1, 0.7), (0.8, 0.3, -0.4)]
-pieces = ["AI", " engineering"]  # Illustrative pre-tokenized input
-ids = [vocabulary[piece] for piece in pieces]
-embedded = [table[token_id] for token_id in ids]
-assert ids == [0, 1]
-assert embedded[1] == (0.8, 0.3, -0.4)
+vocab = {"Reset": 1, " my": 2, " password": 3}
+table = {1: [1,0], 2: [0,1], 3: [2,1]}
+pieces = ["Reset", " my", " password"]
+ids = [vocab[p] for p in pieces]
+X = [table[i] for i in ids]
+assert ids == [1,2,3]
+assert X == [[1,0],[0,1],[2,1]]
 ```
 
-Both occurrences of an ID initially select identical rows. Position information and attention allow later hidden states to differ. Some architectures tie the input embedding weights to the output projection, while others use a separate matrix. Use the tokenizer shipped for the checkpoint when measuring token budgets.
+For T tokens and width d, the embedding lookup produces a T by d matrix. Our matrix is 3 by 2. Position information lets two occurrences of the same ID develop different contextual states.
 
-When the same token appears twice, the lookup selects the same row both times. [A transformer](#transformers) then changes each position’s representation based on surrounding tokens and position information. Later, [retrieval embeddings](#embeddings) will represent whole passages so they can be searched.
+## What happens next?
 
-## Exercise
+The three input rows cannot by themselves establish what a word means in this sentence. In [attention](#transformers), the model combines information across positions. Do not use differences between integer IDs as semantic distances.
 
-For a batch of 4 token sequences padded to length 128 and an embedding width of 768, what shape does the lookup produce?
+## Additional tokenizer animation
 
-<details><summary>Show solution</summary>The result has shape 4 × 128 × 768. A separate mask specifies which padded positions are usable.</details>
+This existing illustration uses an independent vocabulary to show the same general mechanism.
 
-## Project checkpoint: how does our help-center assistant read a question?
-
-We will keep returning to one question throughout this book: **How can I regain access to my account?** Imagine that you are building an assistant for a company's help center. The correct documentation says “Use the reset link to change your password.” How can a machine connect them?
-
-Start with an even smaller input, “Reset my password”. A deliberately simplified vocabulary might assign these pieces:
-
-```text
-Text:       Reset    my    password
-Token IDs:  17       8     91
-```
-
-These IDs are invented. The real boundaries and IDs depend on the tokenizer. They are labels, not numerical features: ID 91 is not more meaningful than ID 17, and IDs 90 and 91 are not necessarily related.
-
-A word-level vocabulary would struggle with a new identifier such as ResetPasswordAsync. A subword tokenizer can often compose unfamiliar text out of existing pieces. Try changing the input to the identifier in the experiment above and compare the resulting pieces. The built-in experiment is illustrative; a checkpoint's actual tokenizer may split it differently.
-
-**What we have built:** a representation the model can look up. We still cannot compare the meaning of two questions. First the model must contextualize its token vectors in [the transformer](#transformers), and then we will use a retrieval encoder to produce searchable passage vectors.
+<Animation topic="tokenizers" />
