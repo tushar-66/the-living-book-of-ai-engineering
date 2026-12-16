@@ -1,5 +1,9 @@
 import { Train } from '../Practice'
 
+## Learn the weights of our routing model
+
+The previous chapter used a single feature to route the three types of support question. A network can learn weights for account and billing features. In the scalar exercise below, input 2 is an invented count of account-related signals and target 6 is a toy technical-routing score, not an embedding or a probability.
+
 ## From a predictor to a trainable network
 
 A neuron computes a weighted sum plus a bias. It may pass that value through an **activation function**, such as ReLU, which returns $\max(0,z)$. Without nonlinear activations, stacking affine layers collapses to another affine transformation. Nonlinear layers let a network represent relationships that a single linear score cannot express.
