@@ -2,6 +2,10 @@ import { Cache } from '../Practice'
 
 import { Animation } from '../Animations'
 
+## Follow our account question through inference
+
+Compare the prompt “How can I regain access to my account?” alone with the same prompt plus the reset document. Both generate an answer token by token. In the RAG version, including invoice and refund passages increases the prompt token count and KV cache even if the answer remains the same. The cache estimate below uses an illustrative model and context length, not the actual token count of our short corpus.
+
 ## Follow a request through a model
 
 **Inference** uses a trained model to produce outputs. A runtime first formats messages and tokenizes the prompt. In **prefill**, the decoder processes the prompt positions, builds attention keys and values, and gets logits for the first new token. Each **decode** iteration processes the latest sampled token, appends its key and value to the cache, and predicts the next token.

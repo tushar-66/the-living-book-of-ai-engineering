@@ -2,6 +2,10 @@ import { Adapter } from '../Practice'
 
 import { Animation } from '../Animations'
 
+## Adapt the assistant's behavior, not its documents
+
+Our reset, invoice and refund documents are now retrieved at answer time. Suppose a response must always include an answer, source ID and next action. First evaluate a better prompt on the same questions. Consider adapter training only if the behavior failure persists. A changed refund deadline belongs in the index, not in the model weights.
+
 ## Choose what you want to change
 
 A [prompt](#language-models) supplies instructions for one request. [Retrieval](#rag) supplies evidence that can change whenever the corpus changes. Fine-tuning changes parameterized behavior and can help when you have representative examples of a response pattern the base model consistently misses. Start by describing the failure and defining a held-out evaluation for it.

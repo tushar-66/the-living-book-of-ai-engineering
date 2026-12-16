@@ -1,98 +1,60 @@
-import { Mask } from '../Practice'
-
+import { AttentionCheckpoint } from '../ProjectCheckpoint'
 import { AttentionLab } from '../Diagrams'
 import { Animation } from '../Animations'
 
-## What goes into a transformer block?
+## Why the password question needs context
 
-[Token lookup](#tokenizers) gives one vector per sequence position. A transformer block updates all position vectors. Its attention operation mixes information across positions, and its feed-forward operation transforms the features of each position individually. The block preserves the feature width so it can pass the sequence to the next block.
+Our user's account question can include a reference: “I cannot access my account after I reset it.” A token's meaning depends on surrounding words. The three earlier tokens account, reset and access provide information for a later position. Self-attention computes a weighted combination, not a dictionary lookup or a symbolic grammar rule.
 
-<Mask />
+## Follow one attention row
 
-## Why attention exists
+We use a tiny query q = [1, 0] and these illustrative projections. They are internal token features, distinct from the whole-document embeddings used for search.
 
-A token may need context from far away. Attention gives each position a way to mix information across allowed positions. For each head, projected queries and keys determine how much attention is assigned to each position, and projected values carry the information being mixed. A causal decoder masks future positions so training cannot use targets that generation would not yet know.
+```text
+Earlier token   Key     Value
+account         [2, 0]  [1, 0]
+reset           [1, 0]  [0, 1]
+access          [0, 1]  [1, 1]
+```
+
+1. Compute q dot each key: 2, 1, 0.
+2. Divide by the square root of the key dimension, 2.
+3. Softmax converts the scaled logits to weights 0.576, 0.284, 0.140.
+4. Multiply each value by its weight and sum: [0.716, 0.424].
+
+<AttentionCheckpoint />
+
+Set the query to [0, 1] and see how the weights redistribute. Setting both coordinates to zero makes the three scores equal. The output is still a vector, not the word with the largest weight.
 
 $$
 Q=XW_Q,\quad K=XW_K,\quad V=XW_V,\qquad
 Y=\operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)V
 $$
 
-Here $Q,K\in\mathbb{R}^{T\times d_k}$, and the mask $M_{ij}=-\infty$ for $j>i$ and $0$ otherwise. Softmax runs across keys. Scaling by $\sqrt{d_k}$ helps control logit variance as the head dimension grows. Multiple heads are concatenated and projected. Feed-forward layers transform features at each position, while residual connections and normalization support deep stacks. Positional information can be encoded with rotations on queries and keys, as in RoPE.
-
-<Animation topic="attention" />
-
-## Worked example and code
-
-At the second position, let the scaled logits be $[0,\ln 3]$ and scalar values $[2,6]$. Softmax returns $[1/4,3/4]$, and the result is $5$. At position one, causal masking permits only the first key, so the result is $2$. The matrix adds a third value of $0$ to illustrate a fully unmasked row.
-
-<AttentionLab />
-
-```python
-from math import exp, log
-
-def causal_mix(logits, values, position):
-    allowed = logits[:position + 1]
-    largest = max(allowed)
-    weights = [exp(score - largest) for score in allowed]
-    return sum(w * v for w, v in zip(weights, values[:position + 1], strict=True)) / sum(weights)
-
-assert causal_mix([0, log(3)], [2, 6], 0) == 2
-assert abs(causal_mix([0, log(3)], [2, 6], 1) - 5) < 1e-9
-```
-
-A language-model head projects the final hidden state to vocabulary logits. Generation chooses or samples a token, appends it and continues. During decoding a KV cache stores prior keys and values per layer to avoid recomputing them each step. It grows with sequence length. Full causal attention over a prompt still has quadratic pairwise work in sequence length.
-
-In the formula, the query is a learned projection of the position being updated, a key is the representation used for matching, and a value is the information to mix. See [Vectors and matrices](#vectors) for the dot product, then [How language models generate](#language-models) for the projection that turns hidden states into output probabilities.
-
-## Exercise
-
-Why subtract the largest allowed logit before exponentiating?
-
-<details><summary>Show solution</summary>The common multiplicative factor cancels in softmax. The largest exponent becomes 1, avoiding overflow without changing probabilities.</details>
-
-[Attention Is All You Need](https://arxiv.org/abs/1706.03762)
-
-
-## Follow a position through the rest of the block
-
-After the weighted value sum, each head has contributed a vector at the selected position. The output projection mixes the heads. A residual connection adds the result to the position’s incoming representation, and a feed-forward network transforms that position’s features. Repeat at every position, then pass the updated sequence to the next layer. Normalization helps keep the computations well behaved; its exact placement depends on the architecture.
-
-Try tracing the second token twice in the microscope. First identify which inputs it can use. Then ask which of their values actually changes its output. A large attention weight on a zero value contributes zero to the sum. This is one reason an attention heatmap alone cannot fully explain a model’s prediction.
-
-## Project checkpoint: calculate self-attention by hand
-
-The support question “I cannot access my account after I reset it” contains a reference: what might “it” refer to? The surrounding words provide evidence, but attention does not explicitly solve grammar. It produces a weighted sum of information from allowed positions.
-
-Consider one invented query vector at a later position and three earlier keys and their values. This is one head and one row; other positions have been omitted for clarity.
-
-```text
-Query q = [1, 0]
-Earlier token     Key       Value
-account           [2, 0]    [1, 0]
-reset             [1, 0]    [0, 1]
-access            [0, 1]    [1, 1]
-```
-
-1. Dot products with q are 2, 1 and 0.
-2. Divide each by the square root of 2, the key dimension.
-3. Apply softmax: the weights are approximately 0.576, 0.284 and 0.140.
-4. Multiply each value by its weight and add the results. The new vector is approximately [0.716, 0.424].
+Each position has learned query, key and value projections. For a causal decoder, future keys receive a negative infinity mask before softmax. Scaling controls logit variance as the key dimension grows.
 
 ```python
 from math import exp, sqrt
-
-q = [1, 0]
-keys = [[2, 0], [1, 0], [0, 1]]
-values = [[1, 0], [0, 1], [1, 1]]
-scores = [sum(a*b for a,b in zip(q,k))/sqrt(len(q)) for k in keys]
+q = [1,0]
+keys = [[2,0],[1,0],[0,1]]
+values = [[1,0],[0,1],[1,1]]
+scores = [sum(a*b for a,b in zip(q,k))/sqrt(2) for k in keys]
 e = [exp(s-max(scores)) for s in scores]
-weights = [x/sum(e) for x in e]
-out = [sum(w*v[i] for w,v in zip(weights,values)) for i in range(2)]
-print([round(x, 3) for x in weights])
-print([round(x, 3) for x in out])
+w = [x/sum(e) for x in e]
+out = [sum(a*v[i] for a,v in zip(w,values)) for i in range(2)]
+assert [round(x,3) for x in out] == [0.716,0.424]
 ```
 
-Change q to [0, 1]. Which earlier key wins now? Change it to [0, 0] and explain why all three weights become equal. These are invented vectors, not measured attention in a real model. In a causal decoder, only earlier or current positions are allowed; a later token cannot influence an earlier token through attention.
+## From attention to a transformer
 
-**What we have built:** a contextual update for a single position. [The next chapter](#language-models) shows how contextual states become token predictions.
+Attention mixes positions; a feed-forward network transforms each position separately. Residual connections preserve an information path and normalization helps stabilize the computation. Multi-head attention combines multiple learned projections; positional information supplies order. The model stacks these blocks, then [projects to vocabulary logits](#language-models).
+
+## Optional causal-masking microscope
+
+This separate small matrix uses scalar values 2, 6, 0 to isolate the mask, rather than the two-dimensional project values above.
+
+<Animation topic="attention" />
+
+<AttentionLab />
+
+[Attention Is All You Need](https://arxiv.org/abs/1706.03762)

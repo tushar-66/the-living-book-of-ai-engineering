@@ -1,4 +1,9 @@
 import { Bench } from '../Practice'
+import { RetrievalCheckpoint } from '../ProjectCheckpoint'
+
+## Complete the same documentation assistant
+
+The three documents and four questions introduced at the beginning are our capstone inputs. Compare the keyword baseline with exact cosine retrieval before introducing the real Ollama prototype.
 
 ## Build the first complete version
 
@@ -49,6 +54,10 @@ assert answer("What is today's weather?") is None
 ### 3. Decide whether the next feature helps
 
 Try “How can I regain access to my account?” The lexical model may have no overlap with the password passage and may decline. Then try “Where can I download invoices for my refund?” It may score the wrong intent because more words overlap. Add the first to a paraphrase set and the second to an ambiguity set. Decide whether to retrieve better candidates, ask the user to clarify, or do both.
+
+<RetrievalCheckpoint stage="evaluate" />
+
+The alias-based lab below is an independent baseline for comparison.
 
 <Bench />
 

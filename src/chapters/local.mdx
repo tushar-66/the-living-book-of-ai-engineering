@@ -1,6 +1,8 @@
 import { Benchmark } from '../Practice'
 
-## Lab goal
+## Lab goal: measure our existing assistant
+
+Benchmark the same account-access question and reset evidence. Then add invoice and refund documents to the prompt and compare prefill and decode separately.
 
 Measure the two phases from [Inference, context & caching](#inference). Use an installed model and the same prompt across runs so you can see what changes when context length or model configuration changes. You can complete the main tutorial without installing a model.
 
@@ -18,7 +20,7 @@ Throughput is $N/(t_{\mathrm{ns}}/10^9)$. For 60 generated tokens in 3 billion n
 import json
 from urllib.request import Request, urlopen
 
-payload = {"model": "qwen3:8b", "prompt": "Explain cosine similarity in two sentences.",
+payload = {"model": "qwen3:8b", "prompt": "Evidence: [reset] Use the reset link to change your password. Question: How can I regain access to my account? Answer from evidence and cite its ID.",
            "stream": False, "options": {"num_ctx": 4096, "num_predict": 128}}
 request = Request("http://localhost:11434/api/generate",
                   data=json.dumps(payload).encode(),
