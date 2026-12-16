@@ -1,57 +1,17 @@
-import { SearchBudget } from '../Practice'
-
+import { RetrievalCheckpoint } from '../ProjectCheckpoint'
 import { Animation } from '../Animations'
 
-## Build a search index in two phases
+## Turn our exact ranking into a persistent index
 
-At ingestion, split long documents into passages with stable IDs. Compute a [retrieval embedding](#embeddings) per passage and store its text, vector, and metadata. At query time, encode the question with the same compatible encoder, apply any access or category filters, and rank eligible items using the model’s metric. A vector database manages the index and associated updates, metadata, and queries.
+In [cosine similarity](#cosine) we compared three vectors by hand. Now store the reset, invoice and refund passages with stable IDs. At query time, embed the question, restrict eligible documents to the caller's authorized scope, and retrieve the top k by the same metric.
 
-<SearchBudget />
+<RetrievalCheckpoint stage="index" />
 
-## Retrieval is a ranking problem
+For Q1, top 1 returns reset. Top 2 adds invoice. Top 3 adds refund. More results do not necessarily improve the answer. These are exact rankings; an approximate index may miss a result.
 
-Store a vector and a stable ID with metadata for each indexed item. Embed the query with the matching model and prescribed query formatting. Score eligible candidates with the chosen metric, and return the highest-ranking IDs. An exact scan compares against every eligible item. Approximate nearest-neighbor indexes use data structures such as HNSW to reduce the work, at the cost of sometimes missing exact neighbors.
+## Run the same data in PostgreSQL
 
-<Animation topic="vector-search" />
-
-## Worked example
-
-Let the exact top three IDs be A, B and C. If an index returns B, A and D, its recall@3 against the exact baseline is $2/3$. This measures neighbor recovery. To evaluate relevance to the application, use human judgments or a labeled set of queries and expected evidence.
-
-## Practical code
-
-```python
-def top_k(query, items, k):
-    # All vectors in this example are normalized and have equal dimension.
-    scores = [(sum(a * b for a, b in zip(query, vector, strict=True)), key)
-              for key, vector in items.items()]
-    return sorted(scores, key=lambda pair: (-pair[0], pair[1]))[:k]
-
-items = {"A": (1, 0), "B": (0.8, 0.6), "C": (0, 1)}
-assert top_k((1, 0), items, 2) == [(1, "A"), (0.8, "B")]
-```
-
-Keep the exact baseline to compare recall and latency on the same filtered queries. Check how filters interact with candidate generation, especially for sparse tenant or category filters. Version the encoder and index together when changing dimensions or metrics.
-
-## How graph search narrows the field
-
-An approximate graph index can start from an entry point and inspect promising neighbors. The animation shows a greedy walk through a small graph. HNSW also uses layers and a candidate list, so it can explore more than a single path.
-
-<Animation topic="graph" />
-
-The returned IDs let you fetch exact source passages. [Retrieval-augmented generation](#rag) uses those passages as evidence for a generated answer.
-
-## Exercise
-
-For the same top-three baseline, what is recall@3 if the approximate list is C, B, A?
-
-<details><summary>Show solution</summary>Recall@3 is 1 because all three IDs were recovered. An order-sensitive metric can still detect rank changes.</details>
-
-[HNSW paper](https://arxiv.org/abs/1603.09320)
-
-## Project checkpoint: persist the same two passages
-
-Once a corpus grows, a list of vectors in application memory may be inconvenient. Store the passage ID, source text, vector, and access metadata. Here is the exact search from the previous chapter using PostgreSQL with pgvector installed:
+Install pgvector in a separate local learning database if you want to try this. The website itself uses no database.
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -61,17 +21,30 @@ CREATE TABLE help_passages (
   embedding vector(2) NOT NULL
 );
 INSERT INTO help_passages VALUES
-('password', 'Use the reset link to change your password.', '[4,1]'),
-('billing', 'Download invoices from the billing page.', '[1,4]');
+('reset','Use the reset link to change your password.','[4,1]'),
+('invoice','Download invoices from the billing page.','[1,4]'),
+('refund','Request a refund within thirty days of purchase.','[0,4]');
 
-SELECT id, body, 1 - (embedding <=> '[3,1]'::vector) AS similarity
+SELECT id, 1 - (embedding <=> '[3,1]'::vector) AS similarity
 FROM help_passages
 ORDER BY embedding <=> '[3,1]'::vector
-LIMIT 2;
+LIMIT 3;
 ```
 
-Expect password first, with approximately 0.9971. pgvector's cosine-distance operator returns one minus cosine similarity. This exact scan uses toy vectors; use the real embedding dimension in production. At scale, compare approximate indexes against exact results before changing the design.
+Expected order and scores: reset 0.9971, invoice 0.5369, refund 0.3162. The cosine-distance operator returns one minus cosine. For real models change the vector dimension and insert actual embeddings from the same encoder.
 
-If documents belong to different customers, authenticate the caller and enforce access restrictions during retrieval. Never retrieve unauthorized passages and ask the model to keep them secret.
+## When should we introduce an approximate index?
 
-**What we have built:** a repeatable retrieval operation. We have a passage, not a generated answer. [RAG](#rag) uses that passage to answer the question.
+An exact scan compares every eligible record. Approximate nearest-neighbor search, such as HNSW, explores promising candidates and can trade recall for latency. If exact top 2 is reset and invoice but an approximate result is reset and refund, recall@2 against the exact baseline is 1/2. Human relevance recall is a separate measurement.
+
+Authorization must happen in retrieval and the host, not merely in an LLM prompt. Keep source IDs, access metadata and model versions with your indexed passages.
+
+[Next: RAG](#rag) receives the text behind the selected IDs.
+
+## Optional generic index animations
+
+The original diagram uses normalized vectors and lettered nodes to illustrate traversal in isolation; it is not a second result for our three-document query.
+
+<Animation topic="vector-search" />
+
+<Animation topic="graph" />
